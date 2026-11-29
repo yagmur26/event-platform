@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Sanal ortam
+venv/
+.venv/
+env/
+
+# Gizli bilgiler
+.env
+
+# Veritabanı
+instance/*
+!instance/.gitkeep
+*.db
+
+# Test dosyaları
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Kod editörleri
+.vscode/
+.idea/
+
+# İşletim sistemi
+.DS_Store
+Thumbs.db
+
+
+
+#GİTHUBA GÖNDERMEYECEGİM DOSYALAR
