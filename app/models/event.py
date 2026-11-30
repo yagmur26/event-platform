@@ -1,0 +1,53 @@
+from datetime import datetime, timezone
+from app.extensions import db
+
+
+class Event(db.Model):
+    __tablename__ = "events"
+
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(200), nullable=False)
+    description = db.Column(db.Text, nullable=False)
+    event_date = db.Column(db.DateTime, nullable=False, index=True)
+    location = db.Column(db.String(200), nullable=False)
+    capacity = db.Column(db.Integer, nullable=False)
+    price = db.Column(db.Float, nullable=False, default=0.0)
+    image_filename = db.Column(db.String(255), nullable=True, default="default_event.jpg")
+    is_published = db.Column(db.Boolean, nullable=False, default=True)
+    is_featured = db.Column(db.Boolean, nullable=False, default=False)
+    created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
+
+    category_id = db.Column(db.Integer, db.ForeignKey("categories.id"), nullable=False)
+    category = db.relationship("Category", back_populates="events")
+
+    registrations = db.relationship(
+        "Registration",
+        back_populates="event",
+        cascade="all, delete-orphan",
+        lazy="dynamic",
+    )
+
+    @property
+    def is_free(self) -> bool:
+        return self.price == 0 or self.price is None
+
+    @property
+    def confirmed_count(self) -> int:
+        return self.registrations.filter_by(status="confirmed").count()
+
+    @property
+    def remaining_seats(self) -> int:
+        return max(0, self.capacity - self.confirmed_count)
+
+    @property
+    def is_full(self) -> bool:
+        return self.remaining_seats <= 0
+
+    @property
+    def is_past(self) -> bool:
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        event_dt = self.event_date.replace(tzinfo=None) if self.event_date.tzinfo else self.event_date
+        return event_dt < now
+
+    def __repr__(self) -> str:
+        return f"<Event {self.title}>"
