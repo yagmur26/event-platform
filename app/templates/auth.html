@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block title %}Giriş Yap / Kayıt Ol - EtkinlikBilet{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/user.css') }}">{% endblock %}
+
+{% block content %}
+<div class="container auth-wrapper">
+    <div class="auth-card">
+        <div class="auth-tabs">
+            <button type="button" class="auth-tab {% if mode != 'register' %}active{% endif %}" data-target="loginForm">Giriş Yap</button>
+            <button type="button" class="auth-tab {% if mode == 'register' %}active{% endif %}" data-target="registerForm">Kayıt Ol</button>
+        </div>
+
+        <form id="loginForm" action="{{ url_for('auth.login') }}" method="POST" class="auth-form {% if mode == 'register' %}hidden{% endif %}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
+            <div class="form-group">
+                <label>E-posta Adresi</label>
+                <input type="email" name="email" required placeholder="ornek@mail.com">
+            </div>
+            <div class="form-group">
+                <label>Şifre</label>
+                <input type="password" name="password" required placeholder="••••••••">
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Giriş Yap</button>
+        </form>
+
+        <form id="registerForm" action="{{ url_for('auth.register') }}" method="POST" class="auth-form {% if mode != 'register' %}hidden{% endif %}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
+            <div class="form-group">
+                <label>Kullanıcı Adı</label>
+                <input type="text" name="username" required placeholder="Kullanıcı adınız">
+            </div>
+            <div class="form-group">
+                <label>E-posta Adresi</label>
+                <input type="email" name="email" required placeholder="ornek@mail.com">
+            </div>
+            <div class="form-group">
+                <label>Şifre</label>
+                <input type="password" name="password" required placeholder="En az 6 karakter">
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Hesap Oluştur</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

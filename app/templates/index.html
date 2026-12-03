@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block title %}Ana Sayfa - EtkinlikBilet{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <div class="container hero-content">
+        <h1>Şehrindeki En İyi Konser ve Tiyatroları Keşfet</h1>
+        <p>Saniyeler içinde yerini ayırt, eğlenceyi kaçırma.</p>
+        <form action="{{ url_for('events.list_events') }}" method="GET" class="hero-search">
+            <input type="text" name="q" placeholder="Etkinlik, sanatçı veya mekan ara...">
+            <button type="submit" class="btn btn-primary">Etkinlik Bul</button>
+        </form>
+    </div>
+</section>
+
+<section class="container section">
+    <div class="section-header">
+        <h2>Kategoriler</h2>
+    </div>
+    <div class="category-pills">
+        <a href="{{ url_for('events.list_events') }}" class="pill active">Tümü</a>
+        {% for cat in categories %}
+            <a href="{{ url_for('events.list_events', category_id=cat.id) }}" class="pill">{{ cat.name }}</a>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="container section">
+    <div class="section-header">
+        <h2>Öne Çıkan Etkinlikler</h2>
+        <a href="{{ url_for('events.list_events') }}" class="link-more">Tümünü Gör →</a>
+    </div>
+    <div class="event-grid">
+        {% for event in events %}
+            {% include 'partials/event_card.html' %}
+        {% else %}
+            <p class="empty-state">Henüz yayınlanmış etkinlik bulunmuyor.</p>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

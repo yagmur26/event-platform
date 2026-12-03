@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block title %}Kullanıcı Yönetimi - Admin{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">{% endblock %}
+
+{% block content %}
+<div class="container admin-layout">
+    <aside class="admin-sidebar">
+        <h3>Admin Menü</h3>
+        <ul>
+            <li><a href="{{ url_for('admin.dashboard') }}">Genel Bakış</a></li>
+            <li><a href="{{ url_for('admin.events') }}">Etkinlik Yönetimi</a></li>
+            <li><a href="{{ url_for('admin.categories') }}">Kategoriler</a></li>
+            <li><a href="{{ url_for('admin.users') }}" class="active">Kullanıcılar</a></li>
+        </ul>
+    </aside>
+
+    <div class="admin-content">
+        <h1>Kayıtlı Kullanıcılar</h1>
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th>Kullanıcı Adı</th>
+                    <th>E-posta</th>
+                    <th>Rol</th>
+                    <th>Durum</th>
+                    <th>İşlem</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                <tr>
+                    <td>{{ user.username }}</td>
+                    <td>{{ user.email }}</td>
+                    <td>{{ 'Yönetici' if user.is_admin else 'Kullanıcı' }}</td>
+                    <td>{{ 'Aktif' if user.is_active else 'Pasif' }}</td>
+                    <td>
+                        <form action="{{ url_for('admin.toggle_user_status', user_id=user.id) }}" method="POST">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
+                            <button type="submit" class="btn btn-outline btn-sm">
+                                {{ 'Pasife Al' if user.is_active else 'Aktifleştir' }}
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

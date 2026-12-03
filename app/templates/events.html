@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}Tüm Etkinlikler - EtkinlikBilet{% endblock %}
+
+{% block content %}
+<div class="container section">
+    <div class="page-header">
+        <h1>Tüm Etkinlikler</h1>
+    </div>
+
+    <form method="GET" action="{{ url_for('events.list_events') }}" class="filter-bar">
+        <input type="text" name="q" value="{{ request.args.get('q', '') }}" placeholder="Etkinlik ara...">
+        
+        <select name="category_id">
+            <option value="">Tüm Kategoriler</option>
+            {% for cat in categories %}
+                <option value="{{ cat.id }}" {% if request.args.get('category_id') == cat.id|string %}selected{% endif %}>
+                    {{ cat.name }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <select name="sort">
+            <option value="date_asc" {% if request.args.get('sort') == 'date_asc' %}selected{% endif %}>Tarihe Göre (Yaklaşan)</option>
+            <option value="price_asc" {% if request.args.get('sort') == 'price_asc' %}selected{% endif %}>Fiyat (Artan)</option>
+            <option value="price_desc" {% if request.args.get('sort') == 'price_desc' %}selected{% endif %}>Fiyat (Azalan)</option>
+        </select>
+
+        <button type="submit" class="btn btn-primary">Filtrele</button>
+    </form>
+
+    <div class="event-grid">
+        {% for event in events %}
+            {% include 'partials/event_card.html' %}
+        {% else %}
+            <div class="empty-state">
+                <p>Arama kriterlerinize uygun etkinlik bulunamadı.</p>
+                <a href="{{ url_for('events.list_events') }}" class="btn btn-outline">Filtreleri Temizle</a>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

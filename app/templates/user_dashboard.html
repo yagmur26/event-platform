@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block title %}Biletlerim - EtkinlikBilet{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/user.css') }}">{% endblock %}
+
+{% block content %}
+<div class="container section">
+    <div class="dashboard-header">
+        <div>
+            <h1>Hoş Geldin, {{ current_user.username }}</h1>
+            <p>{{ current_user.email }}</p>
+        </div>
+    </div>
+
+    <h2>Biletlerim</h2>
+    <div class="tickets-list">
+        {% for reg in registrations %}
+            <div class="ticket-item">
+                <div class="ticket-info">
+                    <span class="ticket-code">#{{ reg.ticket_code or reg.id }}</span>
+                    <h3>{{ reg.event.title }}</h3>
+                    <p>📅 {{ reg.event.date.strftime('%d.%m.%Y %H:%M') }} | 📍 {{ reg.event.location }}</p>
+                    <p><strong>Adet:</strong> {{ reg.ticket_count }} | <strong>Durum:</strong> {{ reg.status }}</p>
+                </div>
+                <div class="ticket-actions">
+                    {% if reg.status == 'active' or reg.status == 'confirmed' %}
+                        <form action="{{ url_for('user.cancel_ticket', registration_id=reg.id) }}" method="POST" onsubmit="return confirm('Bileti iptal etmek istediğinize emin misiniz?');">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
+                            <button type="submit" class="btn btn-danger btn-sm">İptal Et</button>
+                        </form>
+                    {% endif %}
+                </div>
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <p>Henüz satın aldığınız bir bilet bulunmuyor.</p>
+                <a href="{{ url_for('events.list_events') }}" class="btn btn-primary">Etkinlikleri Keşfet</a>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

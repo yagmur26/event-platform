@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}Yönetim Paneli - EtkinlikBilet{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">{% endblock %}
+{% block extra_js %}<script src="{{ url_for('static', filename='js/admin.js') }}"></script>{% endblock %}
+
+{% block content %}
+<div class="container admin-layout">
+    <aside class="admin-sidebar">
+        <h3>Admin Menü</h3>
+        <ul>
+            <li><a href="{{ url_for('admin.dashboard') }}" class="active">Genel Bakış</a></li>
+            <li><a href="{{ url_for('admin.events') }}">Etkinlik Yönetimi</a></li>
+            <li><a href="{{ url_for('admin.categories') }}">Kategoriler</a></li>
+            <li><a href="{{ url_for('admin.users') }}">Kullanıcılar</a></li>
+        </ul>
+    </aside>
+
+    <div class="admin-content">
+        <h1>Yönetim Paneli Özeti</h1>
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span class="stat-label">Toplam Etkinlik</span>
+                <strong class="stat-value">{{ stats.total_events or 0 }}</strong>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Toplam Kullanıcı</span>
+                <strong class="stat-value">{{ stats.total_users or 0 }}</strong>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Satılan Bilet</span>
+                <strong class="stat-value">{{ stats.total_tickets or 0 }}</strong>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Kategori Sayısı</span>
+                <strong class="stat-value">{{ stats.total_categories or 0 }}</strong>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

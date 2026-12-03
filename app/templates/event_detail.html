@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block title %}{{ event.title }} - EtkinlikBilet{% endblock %}
+
+{% block content %}
+<div class="container section">
+    <div class="detail-layout">
+        <div class="detail-main">
+            <img src="{{ event.image_url or url_for('static', filename='images/default-event.jpg') }}" alt="{{ event.title }}" class="detail-banner">
+            {% if event.category %}
+                <span class="card-badge">{{ event.category.name }}</span>
+            {% endif %}
+            <h1>{{ event.title }}</h1>
+            <div class="detail-description">
+                <h3>Etkinlik Açıklaması</h3>
+                <p>{{ event.description }}</p>
+            </div>
+        </div>
+
+        <aside class="detail-sidebar">
+            <div class="ticket-box">
+                <h3>Etkinlik Bilgileri</h3>
+                <ul class="info-list">
+                    <li><strong>📅 Tarih:</strong> {{ event.date.strftime('%d.%m.%Y %H:%M') if event.date else '-' }}</li>
+                    <li><strong>📍 Mekan:</strong> {{ event.location }}</li>
+                    <li><strong>💺 Kalan Kontenjan:</strong> {{ event.available_seats }} / {{ event.capacity }}</li>
+                    <li><strong>💳 Bilet Fiyatı:</strong> 
+                        {% if event.price and event.price > 0 %}{{ "%.2f"|format(event.price) }} ₺{% else %}Ücretsiz{% endif %}
+                    </li>
+                </ul>
+
+                {% if event.available_seats > 0 %}
+                    {% if current_user.is_authenticated %}
+                        <form action="{{ url_for('user.book_ticket', event_id=event.id) }}" method="POST">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
+                            <div class="form-group">
+                                <label for="ticket_count">Bilet Adedi:</label>
+                                <input type="number" id="ticket_count" name="ticket_count" value="1" min="1" max="{{ [event.available_seats, 5]|min }}">
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-block">Bilet Al</button>
+                        </form>
+                    {% else %}
+                        <div class="login-prompt">
+                            <p>Bilet alabilmek için hesabınıza giriş yapmalısınız.</p>
+                            <a href="{{ url_for('auth.auth_page', mode='login', next=request.path) }}" class="btn btn-primary btn-block">Giriş Yap ve Bilet Al</a>
+                        </div>
+                    {% endif %}
+                {% else %}
+                    <button class="btn btn-disabled btn-block" disabled>Tükendi</button>
+                {% endif %}
+            </div>
+        </aside>
+    </div>
+</div>
+{% endblock %}

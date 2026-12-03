@@ -1,0 +1,25 @@
+<nav class="navbar">
+    <div class="container nav-container">
+        <a href="{{ url_for('main.index') }}" class="brand">
+            <span class="brand-icon">🎟️</span> Etkinlik<strong>Bilet</strong>
+        </a>
+        
+        <button class="nav-toggle" id="navToggle" aria-label="Menüyü Aç">☰</button>
+        
+        <ul class="nav-links" id="navLinks">
+            <li><a href="{{ url_for('main.index') }}">Ana Sayfa</a></li>
+            <li><a href="{{ url_for('events.list_events') }}">Etkinlikler</a></li>
+            
+            {% if current_user.is_authenticated %}
+                {% if current_user.is_admin %}
+                    <li><a href="{{ url_for('admin.dashboard') }}" class="badge-admin">Yönetim Paneli</a></li>
+                {% endif %}
+                <li><a href="{{ url_for('user.dashboard') }}">Biletlerim ({{ current_user.username }})</a></li>
+                <li><a href="{{ url_for('auth.logout') }}" class="btn btn-outline btn-sm">Çıkış Yap</a></li>
+            {% else %}
+                <li><a href="{{ url_for('auth.auth_page', mode='login') }}" class="btn btn-outline btn-sm">Giriş Yap</a></li>
+                <li><a href="{{ url_for('auth.auth_page', mode='register') }}" class="btn btn-primary btn-sm">Kayıt Ol</a></li>
+            {% endif %}
+        </ul>
+    </div>
+</nav>

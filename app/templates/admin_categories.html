@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block title %}Kategoriler - Admin{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">{% endblock %}
+{% block extra_js %}<script src="{{ url_for('static', filename='js/admin.js') }}"></script>{% endblock %}
+
+{% block content %}
+<div class="container admin-layout">
+    <aside class="admin-sidebar">
+        <h3>Admin Menü</h3>
+        <ul>
+            <li><a href="{{ url_for('admin.dashboard') }}">Genel Bakış</a></li>
+            <li><a href="{{ url_for('admin.events') }}">Etkinlik Yönetimi</a></li>
+            <li><a href="{{ url_for('admin.categories') }}" class="active">Kategoriler</a></li>
+            <li><a href="{{ url_for('admin.users') }}">Kullanıcılar</a></li>
+        </ul>
+    </aside>
+
+    <div class="admin-content">
+        <h1>Kategori Yönetimi</h1>
+        <form action="{{ url_for('admin.categories') }}" method="POST" class="inline-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
+            <input type="text" name="name" placeholder="Yeni kategori adı (Örn: Konser, Tiyatro)" required>
+            <button type="submit" class="btn btn-primary">Kategori Ekle</button>
+        </form>
+
+        <table class="admin-table mt-4">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Kategori Adı</th>
+                    <th>İşlem</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for cat in categories %}
+                <tr>
+                    <td>{{ cat.id }}</td>
+                    <td>{{ cat.name }}</td>
+                    <td>
+                        <form action="{{ url_for('admin.delete_category', category_id=cat.id) }}" method="POST" class="confirm-delete">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
+                            <button type="submit" class="btn btn-danger btn-sm">Sil</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
