@@ -1,4 +1,5 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+
 from app.extensions import db
 
 
@@ -9,7 +10,7 @@ class Registration(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
     event_id = db.Column(db.Integer, db.ForeignKey("events.id"), nullable=False)
     status = db.Column(db.String(20), nullable=False, default="confirmed")  # 'confirmed' veya 'cancelled'
-    registered_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
+    registered_at = db.Column(db.DateTime, default=lambda: datetime.now(UTC))
 
     user = db.relationship("User", back_populates="registrations")
     event = db.relationship("Event", back_populates="registrations")

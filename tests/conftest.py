@@ -1,8 +1,10 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
+
 import pytest
+
 from app import create_app
 from app.extensions import db
-from app.models import User, Category, Event
+from app.models import Category, Event, User
 from config import TestConfig
 
 
@@ -52,7 +54,7 @@ def sample_event(app, sample_category):
     event = Event(
         title="Flask ile Yazılım Testi Atölyesi",
         description="Pytest ve branch coverage uygulamalı eğitimi.",
-        event_date=datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(days=7),
+        event_date=datetime.now(UTC).replace(tzinfo=None) + timedelta(days=7),
         location="Mühendislik Fakültesi Konferans Salonu",
         capacity=50,
         price=0.0,

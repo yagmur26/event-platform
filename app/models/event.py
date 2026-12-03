@@ -1,4 +1,5 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+
 from app.extensions import db
 
 
@@ -15,7 +16,7 @@ class Event(db.Model):
     image_filename = db.Column(db.String(255), nullable=True, default="default_event.jpg")
     is_published = db.Column(db.Boolean, nullable=False, default=True)
     is_featured = db.Column(db.Boolean, nullable=False, default=False)
-    created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = db.Column(db.DateTime, default=lambda: datetime.now(UTC))
 
     category_id = db.Column(db.Integer, db.ForeignKey("categories.id"), nullable=False)
     category = db.relationship("Category", back_populates="events")
@@ -45,7 +46,7 @@ class Event(db.Model):
 
     @property
     def is_past(self) -> bool:
-        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        now = datetime.now(UTC).replace(tzinfo=None)
         event_dt = self.event_date.replace(tzinfo=None) if self.event_date.tzinfo else self.event_date
         return event_dt < now
 

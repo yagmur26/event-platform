@@ -1,6 +1,7 @@
-from flask import Blueprint, render_template, request
-from app.models.event import Event
+from flask import Blueprint, render_template
+
 from app.models.category import Category
+from app.models.event import Event
 
 events_bp = Blueprint('events', __name__, url_prefix='/events')
 

@@ -1,7 +1,9 @@
 import os
+
 from flask import Flask
-from config import Config
+
 from app.extensions import db, login_manager, migrate
+from config import Config
 
 
 def create_app(config_class=Config):
@@ -23,11 +25,11 @@ def create_app(config_class=Config):
         return db.session.get(User, int(user_id))
 
     # Blueprint'leri kaydet
-    from app.routes.main import main_bp
+    from app.routes.admin import admin_bp
     from app.routes.auth import auth_bp
     from app.routes.events import events_bp
+    from app.routes.main import main_bp
     from app.routes.user import user_bp
-    from app.routes.admin import admin_bp
 
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)
