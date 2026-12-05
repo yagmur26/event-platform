@@ -50,5 +50,9 @@ class Event(db.Model):
         event_dt = self.event_date.replace(tzinfo=None) if self.event_date.tzinfo else self.event_date
         return event_dt < now
 
+    @property
+    def date(self):
+        return self.event_date
+
     def __repr__(self) -> str:
         return f"<Event {self.title}>"
