@@ -1,7 +1,11 @@
 from flask import Blueprint, render_template
 
-main_bp = Blueprint('main', __name__)
+from app.services.event_service import etkinlik_filtreleme, tum_kategoriler
 
-@main_bp.route('/')
+main_bp=Blueprint("main", __name__)
+
+@main_bp.route("/")
 def index():
-    return render_template('index.html')
+    etkinlikler=etkinlik_filtreleme(limit=6)
+    kategoriler=tum_kategoriler()
+    return render_template("index.html", etkinlikler=etkinlikler, kategoriler=kategoriler)
