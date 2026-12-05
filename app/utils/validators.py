@@ -1,6 +1,6 @@
 import re
 
-email_kontrol = re.complite(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+email_kontrol = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 def gecerli_email(email:str)->bool:
     if not email or not isinstance(email,str):
