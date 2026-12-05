@@ -6,7 +6,7 @@ from app.models.event import Event
 
 
 def tum_kategoriler(): 
-    return Category.query.order_by(Category.name.asc().all())
+    return Category.query.order_by(Category.name.asc()).all()
 
 def yakin_etkinlikler(limit=6):
     featured=(

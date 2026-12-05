@@ -9,7 +9,7 @@ from app.services.event_service import (
 events_bp=Blueprint("events", __name__, url_prefix="/events")
 
 @events_bp.route("/")
-def etkinlik_listeleri():
+def list_events():
     search_query=request.args.get("q", "").strip()
     category_id=request.args.get("category_id", type=int)
     sort_by=request.args.get("sort","date_asc")
@@ -20,11 +20,11 @@ def etkinlik_listeleri():
         sort_by=sort_by,
     )
     kategoriler=tum_kategoriler()
-    return render_template("events.html", etkinlikler=etkinlikler, kategoriler=kategoriler)
+    return render_template("events.html", events=etkinlikler, categories=kategoriler)
 
 @events_bp.route("/<int:event_id>")
-def detay(event_id):
+def detail(event_id):
     etkinlik=yayinda_olan_etkinlikler(event_id)
     if not etkinlik:
         abort(404)
-    return render_template("event_detail.html", etkinlik=etkinlik)
+    return render_template("event_detail.html", event=etkinlik)

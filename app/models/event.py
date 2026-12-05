@@ -54,5 +54,10 @@ class Event(db.Model):
     def date(self):
         return self.event_date
 
+    @property
+    def available_seats(self) -> int:
+        confirmed_count = sum(1 for r in self.registrations if r.status == "confirmed")
+        return max(0, self.capacity - confirmed_count)
+
     def __repr__(self) -> str:
         return f"<Event {self.title}>"
