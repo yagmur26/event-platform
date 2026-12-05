@@ -15,18 +15,16 @@ auth_bp = Blueprint("auth", __name__, url_prefix="/auth")
 
 @auth_bp.route("/")
 def index():
-    mevcut_kullanici = current_user
-    if mevcut_kullanici.is_authenticated:  # Kullanıcı zaten giriş yaptıysa ana sayfaya yönlendir
+    if current_user.is_authenticated:
         return redirect(url_for("main.index"))
 
     mode = request.args.get("mode", "login")
-    return render_template("auth/auth.html", mode=mode)
+    return render_template("auth.html", mode=mode)
 
 
 @auth_bp.route("/kayit", methods=["POST"])
 def kayit():
-    mevcut_kullanici = current_user
-    if mevcut_kullanici.is_authenticated:
+    if current_user.is_authenticated:
         return redirect(url_for("main.index"))
 
     kullanici_adi = request.form.get("kullanici_adi", "").strip()
@@ -46,14 +44,14 @@ def kayit():
         return redirect(url_for("auth.index", mode="kayit"))
 
     kayitli_kullanici = User.query.filter(
-        (User.email == email) | (User.kullanici_adi == kullanici_adi)
+        (User.email == email) | (User.full_name == kullanici_adi)
     ).first()
     if kayitli_kullanici:
         flash("Bu e-posta adresi veya kullanıcı adı zaten kayıtlı.", "danger")
         return redirect(url_for("auth.index", mode="kayit"))
 
-    yeni_kullanici = User(kullanici_adi=kullanici_adi, email=email)
-    yeni_kullanici.set_password(sifre)  # Modelindeki parola hash metoduna göre düzenle
+    yeni_kullanici = User(full_name=kullanici_adi, email=email)
+    yeni_kullanici.set_password(sifre)
 
     db.session.add(yeni_kullanici)
     db.session.commit()
@@ -65,8 +63,7 @@ def kayit():
 
 @auth_bp.route("/giris", methods=["POST"])
 def giris():
-    mevcut_kullanici = current_user
-    if mevcut_kullanici.is_authenticated:
+    if current_user.is_authenticated:
         return redirect(url_for("main.index"))
 
     email = request.form.get("email", "").strip().lower()

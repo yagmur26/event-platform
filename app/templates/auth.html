@@ -1,40 +1,41 @@
-<!-- 3. app/templates/auth/auth.html -->
-{% extends "base.html" %} 
+{% extends "base.html" %}
 
-{% block title %}Giriş Yap / Kayıt Ol{% endblock %} 
+{% block title %}Giriş Yap / Kayıt Ol{% endblock %}
 
-{% block content %} 
-<section class="auth-section" style="max-width: 900px; margin: 2rem auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 2rem;"> {# İki formu yan yana (mobilde alt alta) dizen kapsayıcı #}
-  <div class="card" style="padding: 1.5rem; border: 1px solid #ddd; border-radius: 8px;"> 
-    <h2>Giriş Yap</h2> 
-    <form method="POST" action="{{ url_for('auth.login') }}"> 
-      <div style="margin-bottom: 1rem;"> 
-        <label for="login-email">E-posta</label> 
-        <input id="login-email" type="email" name="email" required style="width: 100%; padding: 0.5rem;"> 
-      <div style="margin-bottom: 1rem;"> 
-        <label for="login-password">Parola</label> 
-        <input id="login-password" type="password" name="password" required style="width: 100%; padding: 0.5rem;"> 
+{% block content %}
+<section class="auth-section">
+  <div class="card">
+    <h2>Giriş Yap</h2>
+    <form method="POST" action="{{ url_for('auth.giris') }}">
+      <div>
+        <label for="login-email">E-posta</label>
+        <input id="login-email" type="email" name="email" required>
       </div>
-      <button type="submit" class="btn btn-primary">Giriş Yap</button> 
+      <div>
+        <label for="login-password">Parola</label>
+        <input id="login-password" type="password" name="sifre" required>
+      </div>
+      <button type="submit" class="btn btn-primary">Giriş Yap</button>
     </form>
   </div>
 
-  <div class="card" style="padding: 1.5rem; border: 1px solid #ddd; border-radius: 8px;">
-    <h2>Kayıt Ol</h2> 
-    <form method="POST" action="{{ url_for('auth.register') }}"> 
-      <div style="margin-bottom: 1rem;"> 
-        <label for="reg-username">Kullanıcı Adı</label> 
-        <input id="reg-username" type="text" name="username" required minlength="3" style="width: 100%; padding: 0.5rem;"> 
+  <div class="card">
+    <h2>Kayıt Ol</h2>
+    <form method="POST" action="{{ url_for('auth.kayit') }}">
+      <div>
+        <label for="reg-username">Kullanıcı Adı</label>
+        <input id="reg-username" type="text" name="kullanici_adi" required minlength="3">
       </div>
-      <div style="margin-bottom: 1rem;"> 
-        <label for="reg-email">E-posta</label> 
-        <input id="reg-email" type="email" name="email" required style="width: 100%; padding: 0.5rem;"> 
+      <div>
+        <label for="reg-email">E-posta</label>
+        <input id="reg-email" type="email" name="email" required>
       </div>
-      <div style="margin-bottom: 1rem;"> 
-        <label for="reg-password">Parola</label> 
-        <input id="reg-password" type="password" name="password" required minlength="6" style="width: 100%; padding: 0.5rem;"> 
-      <button type="submit" class="btn btn-secondary">Kayıt Ol</button> 
+      <div>
+        <label for="reg-password">Parola</label>
+        <input id="reg-password" type="password" name="sifre" required minlength="6">
+      </div>
+      <button type="submit" class="btn btn-secondary">Kayıt Ol</button>
     </form>
   </div>
 </section>
-{% endblock %} 
+{% endblock %}
