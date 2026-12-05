@@ -1,44 +1,40 @@
-{% extends 'base.html' %}
-{% block title %}Giriş Yap / Kayıt Ol - EtkinlikBilet{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/user.css') }}">{% endblock %}
+<!-- 3. app/templates/auth/auth.html -->
+{% extends "base.html" %} 
 
-{% block content %}
-<div class="container auth-wrapper">
-    <div class="auth-card">
-        <div class="auth-tabs">
-            <button type="button" class="auth-tab {% if mode != 'register' %}active{% endif %}" data-target="loginForm">Giriş Yap</button>
-            <button type="button" class="auth-tab {% if mode == 'register' %}active{% endif %}" data-target="registerForm">Kayıt Ol</button>
-        </div>
+{% block title %}Giriş Yap / Kayıt Ol{% endblock %} 
 
-        <form id="loginForm" action="{{ url_for('auth.login') }}" method="POST" class="auth-form {% if mode == 'register' %}hidden{% endif %}">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
-            <div class="form-group">
-                <label>E-posta Adresi</label>
-                <input type="email" name="email" required placeholder="ornek@mail.com">
-            </div>
-            <div class="form-group">
-                <label>Şifre</label>
-                <input type="password" name="password" required placeholder="••••••••">
-            </div>
-            <button type="submit" class="btn btn-primary btn-block">Giriş Yap</button>
-        </form>
+{% block content %} 
+<section class="auth-section" style="max-width: 900px; margin: 2rem auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 2rem;"> {# İki formu yan yana (mobilde alt alta) dizen kapsayıcı #}
+  <div class="card" style="padding: 1.5rem; border: 1px solid #ddd; border-radius: 8px;"> 
+    <h2>Giriş Yap</h2> 
+    <form method="POST" action="{{ url_for('auth.login') }}"> 
+      <div style="margin-bottom: 1rem;"> 
+        <label for="login-email">E-posta</label> 
+        <input id="login-email" type="email" name="email" required style="width: 100%; padding: 0.5rem;"> 
+      <div style="margin-bottom: 1rem;"> 
+        <label for="login-password">Parola</label> 
+        <input id="login-password" type="password" name="password" required style="width: 100%; padding: 0.5rem;"> 
+      </div>
+      <button type="submit" class="btn btn-primary">Giriş Yap</button> 
+    </form>
+  </div>
 
-        <form id="registerForm" action="{{ url_for('auth.register') }}" method="POST" class="auth-form {% if mode != 'register' %}hidden{% endif %}">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
-            <div class="form-group">
-                <label>Kullanıcı Adı</label>
-                <input type="text" name="username" required placeholder="Kullanıcı adınız">
-            </div>
-            <div class="form-group">
-                <label>E-posta Adresi</label>
-                <input type="email" name="email" required placeholder="ornek@mail.com">
-            </div>
-            <div class="form-group">
-                <label>Şifre</label>
-                <input type="password" name="password" required placeholder="En az 6 karakter">
-            </div>
-            <button type="submit" class="btn btn-primary btn-block">Hesap Oluştur</button>
-        </form>
-    </div>
-</div>
-{% endblock %}
+  <div class="card" style="padding: 1.5rem; border: 1px solid #ddd; border-radius: 8px;">
+    <h2>Kayıt Ol</h2> 
+    <form method="POST" action="{{ url_for('auth.register') }}"> 
+      <div style="margin-bottom: 1rem;"> 
+        <label for="reg-username">Kullanıcı Adı</label> 
+        <input id="reg-username" type="text" name="username" required minlength="3" style="width: 100%; padding: 0.5rem;"> 
+      </div>
+      <div style="margin-bottom: 1rem;"> 
+        <label for="reg-email">E-posta</label> 
+        <input id="reg-email" type="email" name="email" required style="width: 100%; padding: 0.5rem;"> 
+      </div>
+      <div style="margin-bottom: 1rem;"> 
+        <label for="reg-password">Parola</label> 
+        <input id="reg-password" type="password" name="password" required minlength="6" style="width: 100%; padding: 0.5rem;"> 
+      <button type="submit" class="btn btn-secondary">Kayıt Ol</button> 
+    </form>
+  </div>
+</section>
+{% endblock %} 
