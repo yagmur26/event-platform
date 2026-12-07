@@ -24,9 +24,9 @@ def dashboard():
         }
         for reg in registrations
     ]
-    return render_template("user/dashboard.html",bilet_bilgileri=bilet_bilgileri)
+    return render_template("user_dashboard.html",bilet_bilgileri=bilet_bilgileri)
 
-@user_bp.route("/book:/<int:event_id>",methods=["POST"])
+@user_bp.route("/book/<int:event_id>",methods=["POST"])
 @login_required
 def bilet_rezervasyonu(event_id:int):
     success,message=etkinlik_rezervasyonu(current_user.id,event_id)
