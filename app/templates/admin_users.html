@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
 {% block title %}Kullanıcı Yönetimi - Admin{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">{% endblock %}
+{% block extra_js %}<script src="{{ url_for('static', filename='js/admin.js') }}"></script>{% endblock %}
 
 {% block content %}
 <div class="container admin-layout">
@@ -15,11 +16,12 @@
     </aside>
 
     <div class="admin-content">
-        <h1>Kayıtlı Kullanıcılar</h1>
+        <h1>Kullanıcı Yönetimi</h1>
         <table class="admin-table">
             <thead>
                 <tr>
-                    <th>Kullanıcı Adı</th>
+                    <th>ID</th>
+                    <th>Ad Soyad</th>
                     <th>E-posta</th>
                     <th>Rol</th>
                     <th>Durum</th>
@@ -27,19 +29,24 @@
                 </tr>
             </thead>
             <tbody>
-                {% for user in users %}
+                {% for u in users %}
                 <tr>
-                    <td>{{ user.username }}</td>
-                    <td>{{ user.email }}</td>
-                    <td>{{ 'Yönetici' if user.is_admin else 'Kullanıcı' }}</td>
-                    <td>{{ 'Aktif' if user.is_active else 'Pasif' }}</td>
-                    <td>
-                        <form action="{{ url_for('admin.toggle_user_status', user_id=user.id) }}" method="POST">
+                    <td>{{ u.id }}</td>
+                    <td>{{ u.full_name }}</td>
+                    <td>{{ u.email }}</td>
+                    <td>{{ 'Admin' if u.is_admin else 'Kullanıcı' }}</td>
+                    <td>{{ 'Aktif' if u.is_active else 'Pasif' }}</td>
+                    <td class="table-actions">
+                        {% if u.id != current_user.id %}
+                        <form action="{{ url_for('admin.toggle_user', user_id=u.id) }}" method="POST">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
-                            <button type="submit" class="btn btn-outline btn-sm">
-                                {{ 'Pasife Al' if user.is_active else 'Aktifleştir' }}
+                            <button type="submit" class="btn btn-secondary btn-sm">
+                                {{ 'Pasif Yap' if u.is_active else 'Aktif Yap' }}
                             </button>
                         </form>
+                        {% else %}
+                        <span>Mevcut Hesap</span>
+                        {% endif %}
                     </td>
                 </tr>
                 {% endfor %}
