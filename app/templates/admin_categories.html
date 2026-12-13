@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% block title %}Kategoriler - Admin{% endblock %}
+{% block title %}Kategori Yönetimi - Admin{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">{% endblock %}
 {% block extra_js %}<script src="{{ url_for('static', filename='js/admin.js') }}"></script>{% endblock %}
 
@@ -16,18 +16,25 @@
     </aside>
 
     <div class="admin-content">
-        <h1>Kategori Yönetimi</h1>
-        <form action="{{ url_for('admin.categories') }}" method="POST" class="inline-form">
+        <h1>Yeni Kategori Ekle</h1>
+        <form action="{{ url_for('admin.categories') }}" method="POST" class="admin-form">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
-            <input type="text" name="name" placeholder="Yeni kategori adı (Örn: Konser, Tiyatro)" required>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Kategori Adı</label>
+                    <input type="text" name="name" placeholder="Örn: Konser, Tiyatro, Stand-up" required>
+                </div>
+            </div>
             <button type="submit" class="btn btn-primary">Kategori Ekle</button>
         </form>
 
-        <table class="admin-table mt-4">
+        <h2 class="mt-4">Mevcut Kategoriler</h2>
+        <table class="admin-table">
             <thead>
                 <tr>
                     <th>ID</th>
                     <th>Kategori Adı</th>
+                    <th>Etkinlik Sayısı</th>
                     <th>İşlem</th>
                 </tr>
             </thead>
@@ -36,12 +43,17 @@
                 <tr>
                     <td>{{ cat.id }}</td>
                     <td>{{ cat.name }}</td>
-                    <td>
+                   <td>{{ cat.events.count() if cat.events is defined else 0 }}</td>
+                    <td class="table-actions">
                         <form action="{{ url_for('admin.delete_category', category_id=cat.id) }}" method="POST" class="confirm-delete">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
                             <button type="submit" class="btn btn-danger btn-sm">Sil</button>
                         </form>
                     </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="4">Henüz kategori eklenmemiş.</td>
                 </tr>
                 {% endfor %}
             </tbody>

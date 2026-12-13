@@ -23,7 +23,7 @@
                     <li><strong>📅 Tarih:</strong> {{ event.date.strftime('%d.%m.%Y %H:%M') if event.date else '-' }}</li>
                     <li><strong>📍 Mekan:</strong> {{ event.location }}</li>
                     <li><strong>💺 Kalan Kontenjan:</strong> {{ event.available_seats }} / {{ event.capacity }}</li>
-                    <li><strong>💳 Bilet Fiyatı:</strong> 
+                    <li><strong>💳 Bilet Fiyatı:</strong>
                         {% if event.price and event.price > 0 %}{{ "%.2f"|format(event.price) }} ₺{% else %}Ücretsiz{% endif %}
                     </li>
                 </ul>

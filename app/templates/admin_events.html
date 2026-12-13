@@ -10,6 +10,7 @@
         <ul>
             <li><a href="{{ url_for('admin.dashboard') }}">Genel Bakış</a></li>
             <li><a href="{{ url_for('admin.events') }}" class="active">Etkinlik Yönetimi</a></li>
+            <li><a href="{{ url_for('admin.participants') }}">Katılımcılar</a></li>
             <li><a href="{{ url_for('admin.categories') }}">Kategoriler</a></li>
             <li><a href="{{ url_for('admin.users') }}">Kullanıcılar</a></li>
         </ul>
@@ -90,7 +91,14 @@
                     <td>{{ event.available_seats }} / {{ event.capacity }}</td>
                     <td>{{ 'Yayında' if event.is_published else 'Taslak' }}</td>
                     <td class="table-actions">
-                        <form action="{{ url_for('admin.delete_event', event_id=event.id) }}" method="POST" class="confirm-delete">
+                        <a href="{{ url_for('admin.edit_event', event_id=event.id) }}" class="btn btn-secondary btn-sm">Düzenle</a>
+                        <form action="{{ url_for('admin.toggle_publish_event', event_id=event.id) }}" method="POST" style="display:inline;">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
+                            <button type="submit" class="btn btn-secondary btn-sm">
+                                {{ 'Taslağa Al' if event.is_published else 'Yayınla' }}
+                            </button>
+                        </form>
+                        <form action="{{ url_for('admin.delete_event', event_id=event.id) }}" method="POST" class="confirm-delete" style="display:inline;">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
                             <button type="submit" class="btn btn-danger btn-sm">Sil</button>
                         </form>

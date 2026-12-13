@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block title %}Katılımcılar - Admin{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">{% endblock %}
+{% block extra_js %}<script src="{{ url_for('static', filename='js/admin.js') }}"></script>{% endblock %}
+
+{% block content %}
+<div class="container admin-layout">
+    <aside class="admin-sidebar">
+        <h3>Admin Menü</h3>
+        <ul>
+            <li><a href="{{ url_for('admin.dashboard') }}">Genel Bakış</a></li>
+            <li><a href="{{ url_for('admin.events') }}">Etkinlik Yönetimi</a></li>
+            <li><a href="{{ url_for('admin.participants') }}" class="active">Katılımcılar</a></li>
+            <li><a href="{{ url_for('admin.categories') }}">Kategoriler</a></li>
+            <li><a href="{{ url_for('admin.users') }}">Kullanıcılar</a></li>
+        </ul>
+    </aside>
+
+    <div class="admin-content">
+        <h1>Katılımcı ve Bilet Listesi</h1>
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Kullanıcı</th>
+                    <th>Etkinlik</th>
+                    <th>Durum</th>
+                    <th>İşlem</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for reg in registrations %}
+                <tr>
+                    <td>{{ reg.id }}</td>
+                    <td>{{ reg.user.full_name if reg.user else '-' }}</td>
+                    <td>{{ reg.event.title if reg.event else '-' }}</td>
+                    <td>{{ 'Onaylı' if reg.status == 'confirmed' else 'İptal Edildi' }}</td>
+                    <td class="table-actions">
+                        {% if reg.status != 'cancelled' %}
+                        <form action="{{ url_for('admin.cancel_participant', registration_id=reg.id) }}" method="POST">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
+                            <button type="submit" class="btn btn-danger btn-sm">İptal Et</button>
+                        </form>
+                        {% else %}
+                        <span>İptal</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5">Henüz bilet kaydı bulunmuyor.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
