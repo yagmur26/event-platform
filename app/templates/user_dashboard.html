@@ -28,7 +28,7 @@
                         </div>
 
                         <h3 style="margin: 0.25rem 0;">
-                            <a href="{{ url_for('events.event_detail', event_id=reg.event.id) }}">{{ reg.event.title }}</a>
+                            <a href="{{ url_for('events.detail', event_id=reg.event.id) }}">{{ reg.event.title }}</a>
                         </h3>
                         <p style="margin: 0.25rem 0; color: #333;">
                             <strong>Katılımcı:</strong> {{ reg.attendee_name or current_user.full_name or current_user.email }}
