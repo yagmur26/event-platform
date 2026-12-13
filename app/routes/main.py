@@ -6,6 +6,6 @@ main_bp=Blueprint("main", __name__)
 
 @main_bp.route("/")
 def index():
-    etkinlikler=etkinlik_filtreleme(limit=6)
+    etkinlikler=etkinlik_filtreleme()[:6]
     kategoriler=tum_kategoriler()
     return render_template("index.html", etkinlikler=etkinlikler, kategoriler=kategoriler)

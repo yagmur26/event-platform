@@ -6,19 +6,67 @@
     <title>{% block title %}EtkinlikBilet{% endblock %}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
-    {% block extra_css %}{% endblock %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/user.css') }}">
 </head>
 <body>
-    {% include 'partials/navbar.html' %}
-    {% include 'partials/flash_messages.html' %}
+    <nav class="navbar">
+        <div class="container nav-container">
+            <a href="{{ url_for('main.index') }}" class="brand">🎟️ Etkinlik<strong>Bilet</strong></a>
+            <button class="nav-toggle" id="navToggle" aria-label="Menüyü Aç">☰</button>
+            <ul class="nav-links" id="navLinks">
+                <li><a href="{{ url_for('main.index') }}">Ana Sayfa</a></li>
+                <li><a href="{{ url_for('events.list_events') }}">Etkinlikler</a></li>
+                {% if current_user.is_authenticated %}
+                    <li><a href="{{ url_for('user.dashboard') }}">Biletlerim</a></li>
+                    {% if current_user.is_admin %}
+                        <li><a href="{{ url_for('admin.dashboard') }}">Yönetim</a></li>
+                    {% endif %}
+                    <li><a href="{{ url_for('auth.cikis') }}" class="btn btn-outline btn-sm">Çıkış</a></li>
+                {% else %}
+                    <li><a href="{{ url_for('auth.index', mode='login') }}" class="btn btn-outline btn-sm">Giriş Yap</a></li>
+                    <li><a href="{{ url_for('auth.index', mode='kayit') }}" class="btn btn-primary btn-sm">Kayıt Ol</a></li>
+                {% endif %}
+            </ul>
+        </div>
+    </nav>
 
     <main class="main-content">
+        <div class="container flash-container">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">
+                            <span>{{ message }}</span>
+                            <button type="button" class="alert-close" onclick="this.parentElement.remove()">×</button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+        </div>
+
         {% block content %}{% endblock %}
     </main>
 
-    {% include 'partials/footer.html' %}
+    <footer class="footer">
+        <div class="container footer-content">
+            <div>
+                <h4>EtkinlikBilet</h4>
+                <p>Konser, tiyatro ve sahne sanatları bilet platformu.</p>
+            </div>
+            <div class="footer-links">
+                <a href="{{ url_for('main.index') }}">Ana Sayfa</a>
+                <a href="{{ url_for('events.list_events') }}">Tüm Etkinlikler</a>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            © 2026 Event Platform. Tüm hakları saklıdır.
+        </div>
+    </footer>
 
-    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
-    {% block extra_js %}{% endblock %}
+    <script>
+        document.getElementById('navToggle')?.addEventListener('click', function () {
+            document.getElementById('navLinks')?.classList.toggle('open');
+        });
+    </script>
 </body>
 </html>

@@ -1,15 +1,43 @@
-from flask import Blueprint
+from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask_login import current_user, login_required
 
-user_bp = Blueprint('user', __name__, url_prefix='/user')
+from app.services.registration_service import (
+    bilet_kodu_olusturma,
+    bilet_qr_url_al,
+    etkinlik_rezervasyonu,
+    kayit_iptali,
+    kullanici_kayitlari_al,
+)
 
-@user_bp.route('/dashboard')
+user_bp= Blueprint("user",__name__,url_prefix="/user")
+
+
+@user_bp.route("/dashboard")
+@login_required
 def dashboard():
-    return "Kullanıcı Paneli"
+    registrations = kullanici_kayitlari_al(current_user.id)
+    bilet_bilgileri = [
+        {
+            "registration": reg,
+            "code": bilet_kodu_olusturma(reg.id,reg.event_id),
+            "qr_url":bilet_qr_url_al(reg),
+        }
+        for reg in registrations
+    ]
+    return render_template("user_dashboard.html",bilet_bilgileri=bilet_bilgileri)
 
-@user_bp.route('/book/<int:event_id>', methods=['POST'])
-def book_ticket(event_id):
-    return "Bilet Al"
+@user_bp.route("/book/<int:event_id>",methods=["POST"])
+@login_required
+def bilet_rezervasyonu(event_id:int):
+    katilimci_adi = request.form.get("katilimci_adi")
+    success,message=etkinlik_rezervasyonu(current_user.id,event_id,katilimci_adi=katilimci_adi)
+    flash(message,"success" if success else "danger")
+    return redirect(url_for("user.dashboard"))
 
-@user_bp.route('/cancel/<int:registration_id>', methods=['POST'])
-def cancel_ticket(registration_id):
-    return "Bilet İptal"
+@user_bp.route("/cancel/<int:registration_id>",methods=["POST"])
+@login_required
+def bilet_iptali(registration_id:int):
+    success,message = kayit_iptali(registration_id,current_user.id)
+    flash(message,"success" if success else"danger")
+    return redirect(url_for("user.dashboard"))
+

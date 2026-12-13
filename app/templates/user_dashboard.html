@@ -1,41 +1,70 @@
-{% extends 'base.html' %}
+{% extends "base.html" %}
+
 {% block title %}Biletlerim - EtkinlikBilet{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/user.css') }}">{% endblock %}
 
 {% block content %}
-<div class="container section">
-    <div class="dashboard-header">
+<section class="container" style="padding: 2rem 0;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
         <div>
-            <h1>Hoş Geldin, {{ current_user.username }}</h1>
-            <p>{{ current_user.email }}</p>
+            <h1>Biletlerim</h1>
+            <p>Hoş geldin, <strong>{{ current_user.full_name or current_user.email }}</strong>. Aldığın tüm etkinlik biletlerini ve giriş QR kodlarını aşağıda görebilirsin.</p>
         </div>
+        <a href="{{ url_for('events.list_events') }}" class="btn btn-primary">Yeni Etkinlik Keşfet</a>
     </div>
 
-    <h2>Biletlerim</h2>
-    <div class="tickets-list">
-        {% for reg in registrations %}
-            <div class="ticket-item">
-                <div class="ticket-info">
-                    <span class="ticket-code">#{{ reg.ticket_code or reg.id }}</span>
-                    <h3>{{ reg.event.title }}</h3>
-                    <p>📅 {{ reg.event.date.strftime('%d.%m.%Y %H:%M') }} | 📍 {{ reg.event.location }}</p>
-                    <p><strong>Adet:</strong> {{ reg.ticket_count }} | <strong>Durum:</strong> {{ reg.status }}</p>
-                </div>
-                <div class="ticket-actions">
-                    {% if reg.status == 'active' or reg.status == 'confirmed' %}
-                        <form action="{{ url_for('user.cancel_ticket', registration_id=reg.id) }}" method="POST" onsubmit="return confirm('Bileti iptal etmek istediğinize emin misiniz?');">
-                            <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
-                            <button type="submit" class="btn btn-danger btn-sm">İptal Et</button>
-                        </form>
+    {% if bilet_bilgileri %}
+        <div style="display: grid; gap: 1.25rem;">
+            {% for item in bilet_bilgileri %}
+                {% set reg = item.registration %}
+                <div class="card" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; padding: 1.25rem; gap: 1rem;">
+                    <div style="flex: 1; min-width: 240px;">
+                        <div style="margin-bottom: 0.5rem;">
+                            {% if reg.status == "confirmed" %}
+                                <span class="badge badge-success">Onaylı Bilet</span>
+                            {% else %}
+                                <span class="badge badge-danger">İptal Edildi</span>
+                            {% endif %}
+                            <span style="margin-left: 0.5rem; font-family: monospace; font-weight: bold;">#{{ item.code }}</span>
+                        </div>
+
+                        <h3 style="margin: 0.25rem 0;">
+                            <a href="{{ url_for('events.event_detail', event_id=reg.event.id) }}">{{ reg.event.title }}</a>
+                        </h3>
+                        <p style="margin: 0.25rem 0; color: #333;">
+                            <strong>Katılımcı:</strong> {{ reg.attendee_name or current_user.full_name or current_user.email }}
+                        </p>
+                        <p style="margin: 0.25rem 0; color: #555;">
+                            <strong>Tarih:</strong> {{ reg.event.event_date.strftime('%d.%m.%Y %H:%M') }} |
+                            <strong>Konum:</strong> {{ reg.event.location }}
+                        </p>
+                        <p style="margin: 0.25rem 0; font-size: 0.9rem; color: #777;">
+                            Rezervasyon Tarihi: {{ reg.registered_at.strftime('%d.%m.%Y %H:%M') }}
+                        </p>
+
+                        {% if reg.status == "confirmed" and not reg.event.is_past %}
+                            <form action="{{ url_for('user.bilet_iptali', registration_id=reg.id) }}" method="POST" style="margin-top: 0.75rem;">
+                                <button type="submit" class="btn btn-outline-danger" onclick="return confirm('Bu bileti iptal etmek istediğinize emin misiniz?');">
+                                    Bileti İptal Et
+                                </button>
+                            </form>
+                        {% endif %}
+                    </div>
+
+                    {% if reg.status == "confirmed" %}
+                        <div style="text-align: center; background: #fff; padding: 0.75rem; border: 1px solid #e5e7eb; border-radius: 8px;">
+                            <img src="{{ item.qr_url }}" alt="Bilet QR Kodu {{ item.code }}" width="120" height="120" style="display: block; margin: 0 auto;">
+                            <small style="display: block; margin-top: 0.4rem; font-family: monospace; color: #333;">{{ item.code }}</small>
+                        </div>
                     {% endif %}
                 </div>
-            </div>
-        {% else %}
-            <div class="empty-state">
-                <p>Henüz satın aldığınız bir bilet bulunmuyor.</p>
-                <a href="{{ url_for('events.list_events') }}" class="btn btn-primary">Etkinlikleri Keşfet</a>
-            </div>
-        {% endfor %}
-    </div>
-</div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="card" style="text-align: center; padding: 3rem 1rem;">
+            <h3>Henüz hiç bilet almadınız</h3>
+            <p>İlginizi çeken etkinliklere göz atıp hemen yerinizi ayırtabilirsiniz.</p>
+            <a href="{{ url_for('events.list_events') }}" class="btn btn-primary" style="margin-top: 1rem;">Etkinlikleri İncele</a>
+        </div>
+    {% endif %}
+</section>
 {% endblock %}
