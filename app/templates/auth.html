@@ -1,41 +1,92 @@
 {% extends "base.html" %}
 
-{% block title %}Giriş Yap / Kayıt Ol{% endblock %}
+{% block title %}
+  {% if mode == 'kayit' %}Kayıt Ol - EtkinlikBilet{% else %}Giriş Yap - EtkinlikBilet{% endif %}
+{% endblock %}
 
 {% block content %}
-<section class="auth-section">
-  <div class="card">
-    <h2>Giriş Yap</h2>
-    <form method="POST" action="{{ url_for('auth.giris') }}">
-      <div>
-        <label for="login-email">E-posta</label>
-        <input id="login-email" type="email" name="email" required>
-      </div>
-      <div>
-        <label for="login-password">Parola</label>
-        <input id="login-password" type="password" name="sifre" required>
-      </div>
-      <button type="submit" class="btn btn-primary">Giriş Yap</button>
-    </form>
-  </div>
+{% set aktif_mod = 'kayit' if mode == 'kayit' else 'login' %}
+<div class="container section">
+  <div class="auth-center-wrap">
+    <div class="auth-card">
+      {% if aktif_mod == 'kayit' %}
+        <h2 class="auth-heading">Kayıt Ol</h2>
+        <p class="auth-desc">Yeni bir hesap oluştur ve etkinliklere bilet al.</p>
 
-  <div class="card">
-    <h2>Kayıt Ol</h2>
-    <form method="POST" action="{{ url_for('auth.kayit') }}">
-      <div>
-        <label for="reg-username">Kullanıcı Adı</label>
-        <input id="reg-username" type="text" name="kullanici_adi" required minlength="3">
-      </div>
-      <div>
-        <label for="reg-email">E-posta</label>
-        <input id="reg-email" type="email" name="email" required>
-      </div>
-      <div>
-        <label for="reg-password">Parola</label>
-        <input id="reg-password" type="password" name="sifre" required minlength="6">
-      </div>
-      <button type="submit" class="btn btn-secondary">Kayıt Ol</button>
-    </form>
+        <form method="POST" action="{{ url_for('auth.kayit') }}">
+          <div class="form-group">
+            <label for="reg-username">Kullanıcı Adı</label>
+            <input
+              id="reg-username"
+              type="text"
+              name="kullanici_adi"
+              placeholder="En az 3 karakter"
+              required
+              minlength="3"
+            >
+          </div>
+          <div class="form-group">
+            <label for="reg-email">E-posta</label>
+            <input
+              id="reg-email"
+              type="email"
+              name="email"
+              placeholder="ornek@mail.com"
+              required
+            >
+          </div>
+          <div class="form-group">
+            <label for="reg-password">Parola</label>
+            <input
+              id="reg-password"
+              type="password"
+              name="sifre"
+              placeholder="En az 6 karakter"
+              required
+              minlength="6"
+            >
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Kayıt Ol</button>
+        </form>
+
+        <p class="auth-switch-text">
+          Zaten hesabın var mı?
+          <a href="{{ url_for('auth.index', mode='login') }}">Giriş Yap</a>
+        </p>
+      {% else %}
+        <h2 class="auth-heading">Giriş Yap</h2>
+        <p class="auth-desc">Hesabına giriş yaparak biletlerini yönet.</p>
+
+        <form method="POST" action="{{ url_for('auth.giris') }}">
+          <div class="form-group">
+            <label for="login-email">E-posta</label>
+            <input
+              id="login-email"
+              type="email"
+              name="email"
+              placeholder="ornek@mail.com"
+              required
+            >
+          </div>
+          <div class="form-group">
+            <label for="login-password">Parola</label>
+            <input
+              id="login-password"
+              type="password"
+              name="sifre"
+              placeholder="Parolanız"
+              required
+            >
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Giriş Yap</button>
+        </form>
+
+        <p class="auth-switch-text">
+          Henüz hesabın yok mu?
+          <a href="{{ url_for('auth.index', mode='kayit') }}">Kayıt Ol</a>
+        </p>
+      {% endif %}
+    </div>
   </div>
-</section>
+</div>
 {% endblock %}

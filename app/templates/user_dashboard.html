@@ -4,7 +4,7 @@
 
 {% block content %}
 <section class="container" style="padding: 2rem 0;">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
         <div>
             <h1>Biletlerim</h1>
             <p>Hoş geldin, <strong>{{ current_user.full_name or current_user.email }}</strong>. Aldığın tüm etkinlik biletlerini ve giriş QR kodlarını aşağıda görebilirsin.</p>
@@ -17,7 +17,6 @@
             {% for item in bilet_bilgileri %}
                 {% set reg = item.registration %}
                 <div class="card" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; padding: 1.25rem; gap: 1rem;">
-                    
                     <div style="flex: 1; min-width: 240px;">
                         <div style="margin-bottom: 0.5rem;">
                             {% if reg.status == "confirmed" %}
@@ -31,6 +30,9 @@
                         <h3 style="margin: 0.25rem 0;">
                             <a href="{{ url_for('events.event_detail', event_id=reg.event.id) }}">{{ reg.event.title }}</a>
                         </h3>
+                        <p style="margin: 0.25rem 0; color: #333;">
+                            <strong>Katılımcı:</strong> {{ reg.attendee_name or current_user.full_name or current_user.email }}
+                        </p>
                         <p style="margin: 0.25rem 0; color: #555;">
                             <strong>Tarih:</strong> {{ reg.event.event_date.strftime('%d.%m.%Y %H:%M') }} |
                             <strong>Konum:</strong> {{ reg.event.location }}
@@ -54,7 +56,6 @@
                             <small style="display: block; margin-top: 0.4rem; font-family: monospace; color: #333;">{{ item.code }}</small>
                         </div>
                     {% endif %}
-
                 </div>
             {% endfor %}
         </div>

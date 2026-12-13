@@ -1,4 +1,4 @@
-from flask import Blueprint, flash, redirect, render_template, url_for
+from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
 from app.services.registration_service import (
@@ -29,7 +29,8 @@ def dashboard():
 @user_bp.route("/book/<int:event_id>",methods=["POST"])
 @login_required
 def bilet_rezervasyonu(event_id:int):
-    success,message=etkinlik_rezervasyonu(current_user.id,event_id)
+    katilimci_adi = request.form.get("katilimci_adi")
+    success,message=etkinlik_rezervasyonu(current_user.id,event_id,katilimci_adi=katilimci_adi)
     flash(message,"success" if success else "danger")
     return redirect(url_for("user.dashboard"))
 

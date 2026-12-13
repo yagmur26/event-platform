@@ -30,18 +30,18 @@
 
                 {% if event.available_seats > 0 %}
                     {% if current_user.is_authenticated %}
-                        <form action="{{ url_for('user.book_ticket', event_id=event.id) }}" method="POST">
+                        <form action="{{ url_for('user.bilet_rezervasyonu', event_id=event.id) }}" method="POST">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
                             <div class="form-group">
-                                <label for="ticket_count">Bilet Adedi:</label>
-                                <input type="number" id="ticket_count" name="ticket_count" value="1" min="1" max="{{ [event.available_seats, 5]|min }}">
+                                <label for="katilimci_adi">Katılımcı Adı (İsteğe Bağlı):</label>
+                                <input type="text" id="katilimci_adi" name="katilimci_adi" placeholder="Kendi adınız veya arkadaşınızın adı">
                             </div>
                             <button type="submit" class="btn btn-primary btn-block">Bilet Al</button>
                         </form>
                     {% else %}
                         <div class="login-prompt">
                             <p>Bilet alabilmek için hesabınıza giriş yapmalısınız.</p>
-                            <a href="{{ url_for('auth.auth_page', mode='login', next=request.path) }}" class="btn btn-primary btn-block">Giriş Yap ve Bilet Al</a>
+                            <a href="{{ url_for('auth.index', mode='login', next=request.path) }}" class="btn btn-primary btn-block">Giriş Yap ve Bilet Al</a>
                         </div>
                     {% endif %}
                 {% else %}
