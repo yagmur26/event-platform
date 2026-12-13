@@ -41,7 +41,7 @@
                     {% else %}
                         <div class="login-prompt">
                             <p>Bilet alabilmek için hesabınıza giriş yapmalısınız.</p>
-                            <a href="{{ url_for('auth.auth_page', mode='login', next=request.path) }}" class="btn btn-primary btn-block">Giriş Yap ve Bilet Al</a>
+                            <a href="{{ url_for('auth.giris', next=request.path) }}" class="btn btn-primary btn-block">Giriş Yap ve Bilet Al</a>
                         </div>
                     {% endif %}
                 {% else %}

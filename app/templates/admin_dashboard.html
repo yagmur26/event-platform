@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% block title %}Yönetim Paneli - EtkinlikBilet{% endblock %}
+{% block title %}Yönetim Paneli - Admin{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">{% endblock %}
 {% block extra_js %}<script src="{{ url_for('static', filename='js/admin.js') }}"></script>{% endblock %}
 
@@ -16,25 +16,54 @@
     </aside>
 
     <div class="admin-content">
-        <h1>Yönetim Paneli Özeti</h1>
+        <h1>Genel Bakış</h1>
+
         <div class="stats-grid">
             <div class="stat-card">
-                <span class="stat-label">Toplam Etkinlik</span>
-                <strong class="stat-value">{{ stats.total_events or 0 }}</strong>
+                <h3>Toplam Etkinlik</h3>
+                <p class="stat-number">{{ stats.total_events }}</p>
             </div>
             <div class="stat-card">
-                <span class="stat-label">Toplam Kullanıcı</span>
-                <strong class="stat-value">{{ stats.total_users or 0 }}</strong>
+                <h3>Toplam Kategori</h3>
+                <p class="stat-number">{{ stats.total_categories }}</p>
             </div>
             <div class="stat-card">
-                <span class="stat-label">Satılan Bilet</span>
-                <strong class="stat-value">{{ stats.total_tickets or 0 }}</strong>
+                <h3>Toplam Kullanıcı</h3>
+                <p class="stat-number">{{ stats.total_users }}</p>
             </div>
             <div class="stat-card">
-                <span class="stat-label">Kategori Sayısı</span>
-                <strong class="stat-value">{{ stats.total_categories or 0 }}</strong>
+                <h3>Onaylı Bilet</h3>
+                <p class="stat-number">{{ stats.total_registrations }}</p>
             </div>
         </div>
+
+        <h2 class="mt-4">Son Eklenen Etkinlikler</h2>
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th>Başlık</th>
+                    <th>Kategori</th>
+                    <th>Tarih</th>
+                    <th>Mekan</th>
+                    <th>Durum</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for event in recent_events %}
+                <tr>
+                    <td>{{ event.title }}</td>
+                    <td>{{ event.category.name if event.category else '-' }}</td>
+                    <td>{{ event.date.strftime('%d.%m.%Y %H:%M') if event.date else '-' }}</td>
+                    <td>{{ event.location }}</td>
+                    <td>{{ 'Yayında' if event.is_published else 'Taslak' }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5">Henüz eklenmiş etkinlik bulunmuyor.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
     </div>
 </div>
 {% endblock %}

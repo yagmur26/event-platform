@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% block title %}Etkinlik Düzenle - Admin{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">{% endblock %}
+{% block extra_js %}<script src="{{ url_for('static', filename='js/admin.js') }}"></script>{% endblock %}
+
+{% block content %}
+<div class="container admin-layout">
+    <aside class="admin-sidebar">
+        <h3>Admin Menü</h3>
+        <ul>
+            <li><a href="{{ url_for('admin.dashboard') }}">Genel Bakış</a></li>
+            <li><a href="{{ url_for('admin.events') }}" class="active">Etkinlik Yönetimi</a></li>
+            <li><a href="{{ url_for('admin.participants') }}">Katılımcılar</a></li>
+            <li><a href="{{ url_for('admin.categories') }}">Kategoriler</a></li>
+            <li><a href="{{ url_for('admin.users') }}">Kullanıcılar</a></li>
+        </ul>
+    </aside>
+
+    <div class="admin-content">
+        <h1>Etkinlik Düzenle: {{ event.title }}</h1>
+        <form action="{{ url_for('admin.edit_event', event_id=event.id) }}" method="POST" class="admin-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Etkinlik Başlığı</label>
+                    <input type="text" name="title" value="{{ event.title }}" required>
+                </div>
+                <div class="form-group">
+                    <label>Kategori</label>
+                    <select name="category_id" required>
+                        {% for cat in categories %}
+                            <option value="{{ cat.id }}" {% if cat.id == event.category_id %}selected{% endif %}>{{ cat.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Tarih ve Saat</label>
+                    <input type="datetime-local" name="date" value="{{ event.date.strftime('%Y-%m-%dT%H:%M') if event.date else '' }}" required>
+                </div>
+                <div class="form-group">
+                    <label>Mekan / Şehir</label>
+                    <input type="text" name="location" value="{{ event.location }}" required>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Fiyat (₺)</label>
+                    <input type="number" step="0.01" name="price" value="{{ event.price }}" required>
+                </div>
+                <div class="form-group">
+                    <label>Kontenjan</label>
+                    <input type="number" name="capacity" value="{{ event.capacity }}" min="1" required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Açıklama</label>
+                <textarea name="description" rows="3" required>{{ event.description }}</textarea>
+            </div>
+
+            <div class="form-group">
+                <label>Afiş Görseli URL</label>
+                <input type="text" name="image_url" value="{{ event.image_url or '' }}">
+            </div>
+
+            <div class="form-group">
+                <label>
+                    <input type="checkbox" name="is_published" {% if event.is_published %}checked{% endif %}>
+                    Yayında Olsun
+                </label>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Değişiklikleri Kaydet</button>
+            <a href="{{ url_for('admin.events') }}" class="btn btn-secondary">İptal</a>
+        </form>
+    </div>
+</div>
+{% endblock %}
