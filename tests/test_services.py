@@ -31,7 +31,8 @@ def test_etkinlik_bilet_alma_basarisi_ve_qr_olusturma(app, sample_user, sample_e
         assert len(regs) == 1
         assert regs[0].attendee_name == "Ayşe Demir"
         assert bilet_kodu_olusturma(regs[0].id, ev.id).startswith("ETK-")
-        assert "api.qrserver.com" in bilet_qr_url_al(regs[0])
+        qr_url = bilet_qr_url_al(regs[0])
+        assert qr_url.startswith("data:image/svg+xml;base64,")
 
 
 def test_ayni_etkinlige_bilet_limiti(app, sample_user, sample_event):
