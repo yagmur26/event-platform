@@ -8,4 +8,8 @@ main_bp=Blueprint("main", __name__)
 def index():
     etkinlikler=etkinlik_filtreleme()[:6]
     kategoriler=tum_kategoriler()
-    return render_template("index.html", etkinlikler=etkinlikler, kategoriler=kategoriler)
+    return render_template("index.html",
+    events=etkinlikler,
+    categories=kategoriler,
+    etkinlikler=etkinlikler,
+    kategoriler=kategoriler,)

@@ -97,3 +97,17 @@ def test_event_detail_success_and_404(client):
 
     res_missing= client.get("/events/9999")
     assert res_missing.status_code == 404
+
+def test_search_by_category_name_from_showcase_card(app, client, sample_event):
+    from app.extensions import db
+
+    with app.app_context():
+        ev = db.session.get(type(sample_event), sample_event.id)
+        ev.is_published = True
+        db.session.commit()
+        cat_name = ev.category.name
+        title = ev.title
+
+    response = client.get(f"/events/?q={cat_name}")
+    assert response.status_code == 200
+    assert title in response.get_data(as_text=True)

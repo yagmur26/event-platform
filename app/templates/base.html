@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/user.css') }}">
+    {% block extra_css %}{% endblock %}
 </head>
 <body>
     <nav class="navbar">
@@ -68,5 +69,6 @@
             document.getElementById('navLinks')?.classList.toggle('open');
         });
     </script>
+    {% block extra_js %}{% endblock %}
 </body>
 </html>

@@ -43,6 +43,100 @@ body {
 .hero-search { display: flex; max-width: 560px; margin: 0 auto; gap: 10px; }
 .hero-search input { flex: 1; padding: 12px 16px; border-radius: var(--radius); border: none; font-size: 1rem; }
 
+/* Yana Akan Animasyonlu Sahne Vitrini */
+.showcase-marquee-section {
+    background: #0b1120;
+    padding: 28px 0;
+    overflow: hidden;
+    border-bottom: 1px solid #1e293b;
+}
+
+.marquee-wrapper {
+    width: 100%;
+    overflow: hidden;
+    position: relative;
+}
+
+.marquee-track {
+    display: flex;
+    gap: 22px;
+    width: max-content;
+    animation: scrollMarquee 28s linear infinite;
+}
+
+.marquee-wrapper:hover .marquee-track {
+    animation-play-state: paused;
+}
+
+.marquee-card {
+    position: relative;
+    width: 300px;
+    height: 185px;
+    border-radius: 14px;
+    overflow: hidden;
+    flex-shrink: 0;
+    text-decoration: none;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+    transition: transform 0.3s ease, border-color 0.3s ease;
+}
+
+.marquee-card:hover {
+    transform: translateY(-4px) scale(1.02);
+    border-color: var(--primary);
+}
+
+.marquee-card img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.5s ease;
+}
+
+.marquee-card:hover img {
+    transform: scale(1.08);
+}
+
+.marquee-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(15, 23, 42, 0.92) 10%, rgba(15, 23, 42, 0.2) 65%, transparent 100%);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 16px;
+}
+
+.marquee-tag {
+    display: inline-block;
+    width: fit-content;
+    background: var(--primary);
+    color: var(--white);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 3px 9px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+}
+
+.marquee-overlay h3 {
+    color: var(--white);
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+@keyframes scrollMarquee {
+    0% {
+        transform: translateX(0);
+    }
+    100% {
+        transform: translateX(-50%);
+    }
+}
+
 /* Grid & Sections */
 .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
 .event-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 24px; }

@@ -28,7 +28,7 @@ def yakin_etkinlikler(limit=6):
 
 
 def etkinlik_filtreleme(search_query=None, category_id=None, sort_by="date_asc", limit=None):
-    query = Event.query.filter_by(is_published=True)
+    query=Event.query.outerjoin(Category).filter(Event.is_published.is_(True))
 
     if search_query:
         pattern = f"%{search_query.strip()}%"
@@ -37,6 +37,7 @@ def etkinlik_filtreleme(search_query=None, category_id=None, sort_by="date_asc",
                 Event.title.ilike(pattern),
                 Event.location.ilike(pattern),
                 Event.description.ilike(pattern),
+                Category.name.ilike(pattern),
             )
         )
     if category_id:
