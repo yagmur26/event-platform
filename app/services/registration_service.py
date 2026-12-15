@@ -138,3 +138,79 @@ def kullanici_kayitlari_al(user_id: int) -> list[Registration]:
         .order_by(Registration.registered_at.desc())
         .all()
     )
+
+
+def coklu_etkinlik_rezervasyonu(
+        user_id:int,
+        event_id:int,
+        katilimci_isimleri:list[str],
+        secilen_yerler:list[str] | None=None,
+        tahmini_toplam_tutar:float | None=None,  
+)->tuple[bool,str,list[str]]:
+    etkinlik=db.session.get(Event,event_id)
+    if not etkinlik or not etkinlik.is_published:
+        return False,"Etkinlik bulunamadı veya yayında değil.",[]
+    if etkinlik.is_past:
+        return False,"Tarihi geçmiş bir etkinliğe bilet alınamaz.",[]
+    
+    temiz_isimler=[isim.strip() for isim in  katilimci_isimleri if isim and isim.strip()]
+    if not temiz_isimler:
+        return False,"En az bir katılımcı adı girilmelidir",[]
+
+    if len(temiz_isimler)>MAKSIMUM_BILET_LIMITI:
+        return (
+            False,
+            f"Tek seferde en fazla {MAKSIMUM_BILET_LIMITI} adet bilet alabilirsiniz",
+            [],
+        )
+    aktif_bilet_sayisi = Registration.query.filter_by(
+        user_id=user_id,
+        event_id=event_id,
+        status="confirmed",
+    ).count()
+
+    if aktif_bilet_sayisi + len(temiz_isimler)>MAKSIMUM_BILET_LIMITI:
+        kalan_hak = max(0,MAKSIMUM_BILET_LIMITI - aktif_bilet_sayisi)
+        return(
+            False,
+            f"Bu etkinlik için en fazla {MAKSIMUM_BILET_LIMITI} bilet alabilirsiniz (kalan hak: {kalan_hak})",
+            [],
+        )
+    if etkinlik.remaining_seats<len(temiz_isimler):
+        return(
+            False,
+            f"Yeterli boş kontenjan yok (kalan kontenjan:{etkinlik.remaining_seats}).",
+            [],
+        )
+    kullanici =db.session.get(User,user_id)
+    varsayilan_ad =(
+        (kullanici.full_name if kullanici and kullanici.full_name else None)
+        or (kullanici.email if kullanici else "Katılımcı")
+    )
+    olusturulan_kodlar:list[str]=[]
+    for isim in temiz_isimler:
+        yeni_kayit = Registration(
+            user_id=user_id,
+            event_id=event_id,
+            attendee_name=isim or varsayilan_ad,
+            status="confirmed",
+        )
+        db.session.add(yeni_kayit)
+        db.session.flush()
+        olusturulan_kodlar.append(bilet_kodu_olusturma(yeni_kayit.id,event_id))
+  
+    db.session.commit()
+
+    detay_parcalari =[f"Kodlar: {', '.join(olusturulan_kodlar)}"]
+    if secilen_yerler:
+        detay_parcalari.append(f"Yerler:{', '.join(secilen_yerler)}")
+    if tahmini_toplam_tutar is not None:
+        detay_parcalari.appaned(f"Toplam{tahmini_toplam_tutar:.2f} TL")
+
+    return (
+        True,
+        f"{len(olusturulan_kodlar)} adet biletiniz olusturuldu! ({' | '.join(detay_parcalari)})",
+        olusturulan_kodlar,
+    )    
+
+        
