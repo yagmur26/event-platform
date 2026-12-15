@@ -29,12 +29,14 @@ def create_app(config_class=Config):
     from app.routes.auth import auth_bp
     from app.routes.events import events_bp
     from app.routes.main import main_bp
+    from app.routes.payment import payment_bp
     from app.routes.user import user_bp
 
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(events_bp)
     app.register_blueprint(user_bp)
+    app.register_blueprint(payment_bp)
     app.register_blueprint(admin_bp)
 
     # Hata sayfalarını (403, 404, 500) kaydet

@@ -30,8 +30,7 @@
 
                 {% if event.available_seats > 0 %}
                     {% if current_user.is_authenticated %}
-                        <form action="{{ url_for('user.bilet_rezervasyonu', event_id=event.id) }}" method="POST">
-                            <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
+                        <form action="{{ url_for('payment.checkout', event_id=event.id) }}" method="GET">
                             <div class="form-group">
                                 <label for="katilimci_adi">Katılımcı Adı (İsteğe Bağlı):</label>
                                 <input type="text" id="katilimci_adi" name="katilimci_adi" placeholder="Kendi adınız veya arkadaşınızın adı">

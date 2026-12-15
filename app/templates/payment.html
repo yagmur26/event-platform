@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}Ödeme - {{ event.title }} | EtkinlikBilet{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/payment.css') }}">
+{% endblock %}
+
+{% block content %}
+<section class="container payment-section">
+    <div class="payment-header">
+        <a href="{{ url_for('events.detail', event_id=event.id) }}" class="back-link">← Etkinliğe Dön</a>
+        <h1>Güvenli Bilet Ödemesi</h1>
+        <p>Katılımcı ve ödeme bilgilerinizi onaylayarak biletinizi anında oluşturabilirsiniz.</p>
+    </div>
+
+    <div class="payment-grid">
+        <div class="payment-form-card">
+            {% if event.price and event.price > 0 %}
+                <div class="card-preview" id="cardPreview">
+                    <div class="card-preview-top">
+                        <span class="card-chip"></span>
+                        <span class="card-brand">ETKİNLİKBİLET PAY</span>
+                    </div>
+                    <div class="card-preview-number" id="previewNumber">
+                        {{ form_data.card_number if form_data and form_data.card_number else '•••• •••• •••• ••••' }}
+                    </div>
+                    <div class="card-preview-bottom">
+                        <div>
+                            <small>KART SAHİBİ</small>
+                            <div id="previewHolder">{{ (form_data.card_holder if form_data and form_data.card_holder else current_user.full_name)|upper }}</div>
+                        </div>
+                        <div>
+                            <small>SON KULLANMA</small>
+                            <div id="previewExpiry">
+                                {{ '%02d'|format(form_data.expiry_month|int) if form_data and form_data.expiry_month else 'AA' }}/{{ form_data.expiry_year[-2:] if form_data and form_data.expiry_year else 'YY' }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+
+            <form action="{{ url_for('payment.process', event_id=event.id) }}" method="POST" class="payment-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
+
+                <div class="form-group">
+                    <label for="katilimci_adi">Bilet Üzerinde Görünecek Katılımcı Adı</label>
+                    <input type="text" id="katilimci_adi" name="katilimci_adi" value="{{ katilimci_adi }}" required>
+                </div>
+
+                {% if event.price and event.price > 0 %}
+                    <div class="form-group">
+                        <label for="card_holder">Kart Üzerindeki Ad Soyad</label>
+                        <input type="text" id="card_holder" name="card_holder"
+                               value="{{ form_data.card_holder if form_data else current_user.full_name }}"
+                               placeholder="Örn: Yağmur Gül" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="card_number">Kart Numarası (16 Hane)</label>
+                        <input type="text" id="card_number" name="card_number" maxlength="19"
+                               value="{{ form_data.card_number if form_data else '' }}"
+                               placeholder="4532 0151 1283 0366" required>
+                    </div>
+
+                    <div class="payment-row">
+                        <div class="form-group">
+                            <label for="expiry_month">Ay (AA)</label>
+                            <input type="text" id="expiry_month" name="expiry_month" maxlength="2"
+                                   value="{{ form_data.expiry_month if form_data else '' }}"
+                                   placeholder="12" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="expiry_year">Yıl (YYYY)</label>
+                            <input type="text" id="expiry_year" name="expiry_year" maxlength="4"
+                                   value="{{ form_data.expiry_year if form_data else '' }}"
+                                   placeholder="2028" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="cvv">CVV</label>
+                            <input type="password" id="cvv" name="cvv" maxlength="3" placeholder="123" required>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-block payment-submit">
+                        🔒 {{ "%.2f"|format(event.price) }} ₺ Öde ve Bileti Oluştur
+                    </button>
+                {% else %}
+                    <div class="free-event-notice">
+                        Bu etkinlik <strong>ücretsizdir</strong>. Kart bilgisi girmeden kaydınızı tamamlayabilirsiniz.
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block payment-submit">
+                        🎟️ Ücretsiz Bileti Onayla
+                    </button>
+                {% endif %}
+            </form>
+        </div>
+
+        <aside class="payment-summary-card">
+            <h3>Sipariş Özeti</h3>
+            <div class="summary-event">
+                <h4>{{ event.title }}</h4>
+                <p>📅 {{ event.date.strftime('%d.%m.%Y %H:%M') if event.date else '-' }}</p>
+                <p>📍 {{ event.location }}</p>
+                <p>👤 Katılımcı: <strong>{{ katilimci_adi }}</strong></p>
+            </div>
+            <div class="summary-totals">
+                <div class="summary-line">
+                    <span>Bilet Adedi</span>
+                    <span>1 Adet</span>
+                </div>
+                <div class="summary-line">
+                    <span>Hizmet Bedeli</span>
+                    <span>0.00 ₺</span>
+                </div>
+                <div class="summary-line total">
+                    <span>Toplam Tutar</span>
+                    <span>{% if event.price and event.price > 0 %}{{ "%.2f"|format(event.price) }} ₺{% else %}Ücretsiz{% endif %}</span>
+                </div>
+            </div>
+        </aside>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const numInput = document.getElementById('card_number');
+    const holderInput = document.getElementById('card_holder');
+    const monthInput = document.getElementById('expiry_month');
+    const yearInput = document.getElementById('expiry_year');
+
+    numInput?.addEventListener('input', (e) => {
+        const digits = e.target.value.replace(/\D/g, '').slice(0, 16);
+        const formatted = digits.replace(/(.{4})/g, '$1 ').trim();
+        e.target.value = formatted;
+        document.getElementById('previewNumber').textContent = formatted || '•••• •••• •••• ••••';
+    });
+
+    holderInput?.addEventListener('input', (e) => {
+        document.getElementById('previewHolder').textContent = (e.target.value || 'AD SOYAD').toUpperCase();
+    });
+
+    function updateExpiry() {
+        const m = (monthInput?.value || '').padStart(2, '0');
+        const y = (yearInput?.value || '').slice(-2);
+        const el = document.getElementById('previewExpiry');
+        if (el) el.textContent = `${m || 'AA'}/${y || 'YY'}`;
+    }
+    monthInput?.addEventListener('input', updateExpiry);
+    yearInput?.addEventListener('input', updateExpiry);
+</script>
+{% endblock %}
