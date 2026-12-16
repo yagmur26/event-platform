@@ -17,6 +17,7 @@ class Event(db.Model):
     is_published = db.Column(db.Boolean, nullable=False, default=True)
     is_featured = db.Column(db.Boolean, nullable=False, default=False)
     created_at = db.Column(db.DateTime, default=lambda: datetime.now(UTC))
+    seating_type = db.Column(db.String(20), nullable=False, default="seated")
 
     category_id = db.Column(db.Integer, db.ForeignKey("categories.id"), nullable=False)
     category = db.relationship("Category", back_populates="events")

@@ -30,9 +30,7 @@
 
                 {% if event.available_seats > 0 %}
                     {% if current_user.is_authenticated %}
-                        <a href="{{ url_for('events.checkout', event_id=event.id) }}" class="btn btn-primary btn-block">
-                            Koltuk / Alan Seç ve Bilet Al
-                        </a>
+
                     {% else %}
                         <div class="login-prompt">
                             <p>Bilet alabilmek için hesabınıza giriş yapmalısınız.</p>
