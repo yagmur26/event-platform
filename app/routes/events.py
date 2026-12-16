@@ -1,5 +1,5 @@
-from flask import Blueprint, abort,flash,redirect,render_template,request,url_for
-from flask_login import current_user,login_required
+from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask_login import current_user, login_required
 
 from app.extensions import db
 from app.models.event import Event
@@ -12,101 +12,118 @@ from app.services.registration_service import (
     MAKSIMUM_BILET_LIMITI,
     coklu_etkinlik_rezervasyonu,
 )
+from app.services.seating_service import (
+    ana_fiyat_al,
+    etkinlik_duzen_tipi_al,
+    oturma_plani_olusturma,
+)
 
-from app.services.seating_service import ana_fiyat_al,oturma_plani_olusturma
+events_bp = Blueprint("events", __name__, url_prefix="/events")
 
-events_bp=Blueprint("event",__name__,url_prefix="/events")
 
 @events_bp.route("/")
 def list_events():
-    search_query=request.args.get("q" , "").strip()
-    category_id=request.args.get("category_id",type=int)
-    sort_by=request.args.get("sort","date_asc")
+    search_query = request.args.get("q", "").strip()
+    category_id = request.args.get("category_id", type=int)
+    sort_by = request.args.get("sort", "date_asc")
 
-    etkinlikler=etkinlik_filtreleme(
+    etkinlikler = etkinlik_filtreleme(
         search_query=search_query or None,
         category_id=category_id,
         sort_by=sort_by,
     )
     kategoriler = tum_kategoriler()
-    return render_template("event.html",events=etkinlikler,categories=kategoriler)
+    return render_template("events.html", events=etkinlikler, categories=kategoriler)
+
 
 @events_bp.route("/<int:event_id>")
 def detail(event_id):
     etkinlik = yayinda_olan_etkinlikler(event_id)
     if not etkinlik:
         abort(404)
-    return render_template("event_detail.html",)
-##yukarı kısım yağmur la alkalı
+    return render_template("event_detail.html", event=etkinlik)
 
-@events_bp.route ("/<int:event_id>/checkout" methods :["GET","POST"])
+
+@events_bp.route("/<int:event_id>/checkout", methods=["GET", "POST"])
 @login_required
-def checkout(event_id:int):
-    etkinlik=yayinda_olan_etkinlikler(event_id)
+def checkout(event_id: int):
+    etkinlik = db.session.get(Event, event_id)
     if not etkinlik:
-        abort(404)
+        flash("Etkinlik bulunamadı.", "error")
+        return redirect(url_for("events.list_events"))
 
-    if etkinlik.is_past:
-        flash("Tarihi geçmiş bir etkinliğe bilet alınmaz.","warning")
-        return redirect(url_for("events.detail",event_id=event_id))
+    duzen_tipi = etkinlik_duzen_tipi_al(etkinlik)
+    yerler = oturma_plani_olusturma(etkinlik, layout_type=duzen_tipi)
+    ana_fiyat = ana_fiyat_al(etkinlik)
 
-    secili_duzen=request.values.get("layout","seated")
-    if secili_duzen not in ("seated","standing"):
-        secili_duzen="seated"
-
-    yerler=oturma_plani_olusturma(etkinlik,layout_type=secili_duzen)
-    ana_fiyat=ana_fiyat_al(etkinlik)
-    bos_yer_sayisi=sum(1 for y in yerler if not y["occupied"])
-    max_secilebilir=min(MAKSIMUM_BILET_LIMITI,max(0,bos_yer_sayisi))
-
-    varsayilan_kullanici_adi=(
-        current_user.full_name or current_user.email or "Katılımcı"
+    bos_yer_sayisi = sum(1 for y in yerler if not y["occupied"])
+    max_tickets = min(MAKSIMUM_BILET_LIMITI, max(0, bos_yer_sayisi))
+    varsayilan_ad = (
+        getattr(current_user, "full_name", None)
+        or getattr(current_user, "email", "Katılımcı")
     )
+
     if request.method == "POST":
-        if max_secilebilir <=0:
-            flash("Bu etkinlikte boş yer kalmamıştır.","danger")
-            return redirect(url_for("evets.detail",event_id=event_id))
+        if max_tickets <= 0:
+            flash("Bu etkinlik için boş koltuk veya alan kalmamıştır.", "error")
+            return redirect(url_for("events.checkout", event_id=etkinlik.id))
 
         try:
-            bilet_adeti = int(request from.get("ticket_count","1"))
+            kisi_sayisi = int(request.form.get("ticket_count", "1"))
         except ValueError:
-            bilet_adeti = 1
+            kisi_sayisi = 1
 
-        bilet_adeti =max(1,min(bilet_adeti,max_secilebilir))
-        secilen_yerler=request.form.getlist("seats")[:bilet_adeti]
+        kisi_sayisi = max(1, min(max_tickets, kisi_sayisi))
 
-        yer_fiyat_haritasi={y["code"]: y["total_price"] for y in yerler}
-        if secilen_yerler:
-            toplam_tutar = sum(
-                yer_fiyat_haritasi.get(kod,ana_fiyat) for kod in secilen_yerler
-            )
+        katilimci_isimleri = [
+            request.form.get(f"attendee_{i}", "").strip() or varsayilan_ad
+            for i in range(kisi_sayisi)
+        ]
+
+        secilen_yerler = [
+            y.strip().upper()
+            for y in request.form.getlist("seats")
+            if y.strip()
+        ]
+
+        if duzen_tipi == "standing" and len(secilen_yerler) == 1 and kisi_sayisi > 1:
+            secilen_yerler = [secilen_yerler[0]] * kisi_sayisi
+
+        fiyat_haritasi = {y["code"].upper(): float(y["total_price"]) for y in yerler}
+        toplam_tutar = 0.0
+
+        if duzen_tipi == "standing" and len(secilen_yerler) == 1:
+            birim_fiyat = fiyat_haritasi.get(secilen_yerler[0], ana_fiyat)
+            toplam_tutar = birim_fiyat * kisi_sayisi
         else:
-            toplam_tutar=ana_fiyat*bilet_adeti
+            for i in range(kisi_sayisi):
+                if i < len(secilen_yerler) and secilen_yerler[i] in fiyat_haritasi:
+                    toplam_tutar += fiyat_haritasi[secilen_yerler[i]]
+                else:
+                    toplam_tutar += ana_fiyat
 
-        katilimci_isimleri: list[str] =[]
-        for idx in range(bilet_adeti):
-            girilen=(request.form.get(f"attendee_{idx}","") or "").strip()
-            katilimci_isimleri.append(girilen or varsayilan_kullanici_adi)
-
-        ok,msg,_=coklu_etkinlik_rezervasyonu(
+        basarili, mesaj, _ = coklu_etkinlik_rezervasyonu(
             user_id=current_user.id,
-            event_id=event_id,
+            event_id=etkinlik.id,
             katilimci_isimleri=katilimci_isimleri,
             secilen_yerler=secilen_yerler,
             tahmini_toplam_tutar=toplam_tutar,
-        )    
-        flash(msg,"success" if ok else "danger")
-        if ok:
+        )
+
+        flash(mesaj, "success" if basarili else "error")
+        if basarili:
             return redirect(url_for("user.dashboard"))
-        return redirect(url_for("events.checkout",event_id=event_id, layout=secili_duzen))
+        return redirect(url_for("events.checkout", event_id=etkinlik.id))
+
+    etkinlik_tarihi = getattr(etkinlik, "date", None) or getattr(etkinlik, "event_date", None)
 
     return render_template(
-        "event_checkout.html," \
+        "event_checkout.html",
         event=etkinlik,
+        event_date=etkinlik_tarihi,
+        layout_type=duzen_tipi,
         seats=yerler,
-        layout_type=secili_duzen,
         base_price=ana_fiyat,
-        max_tickets=max_secilebilir,
-        default_name=varsayilan_kullanici_adi,
+        max_tickets=max_tickets,
+        default_name=varsayilan_ad,
     )
-
