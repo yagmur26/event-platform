@@ -12,6 +12,13 @@ from app.utils.decorators import admin_required
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
 
+VALID_SEATING_TYPES = {"seated", "standing"}
+
+
+def _parse_seating_type(raw_value: str | None) -> str:
+    value = (raw_value or "seated").strip().lower()
+    return value if value in VALID_SEATING_TYPES else "seated"
+
 
 @admin_bp.route("/")
 @admin_required
@@ -40,6 +47,7 @@ def events():
         price = request.form.get("price", type=float) or 0.0
         capacity = request.form.get("capacity", type=int) or 100
         category_id = request.form.get("category_id", type=int)
+        seating_type = _parse_seating_type(request.form.get("seating_type"))
 
         if not title or not location or not date_str:
             flash("Başlık, mekan ve tarih alanları zorunludur.", "danger")
@@ -53,6 +61,7 @@ def events():
             price=price,
             capacity=capacity,
             category_id=category_id,
+            seating_type=seating_type,
             image_filename=image_url or "default_event.jpg",
             is_published=True,
         )
@@ -94,6 +103,7 @@ def edit_event(event_id):
         event.price = request.form.get("price", type=float) or 0.0
         event.capacity = request.form.get("capacity", type=int) or event.capacity
         event.category_id = request.form.get("category_id", type=int) or event.category_id
+        event.seating_type = _parse_seating_type(request.form.get("seating_type"))
         event.is_published = bool(request.form.get("is_published"))
 
         db.session.commit()

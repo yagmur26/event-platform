@@ -1,5 +1,6 @@
 from datetime import datetime
 
+
 def kart_numarasi_temizle(card_number: str) -> str:
     return "".join(ch for ch in (card_number or "") if ch.isdigit())
 

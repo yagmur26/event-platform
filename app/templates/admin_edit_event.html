@@ -58,6 +58,18 @@
             </div>
 
             <div class="form-group">
+                <label for="seating_type">Oturma / Yerleşim Düzeni</label>
+                <select name="seating_type" id="seating_type">
+                    <option value="seated" {% if event is defined and event.seating_type == 'seated' %}selected{% endif %}>
+                        Oturmalı Düzen (Sahne/Perde - Koltuk Seçimli)
+                    </option>
+                    <option value="standing" {% if event is defined and event.seating_type == 'standing' %}selected{% endif %}>
+                        Ayakta / Bölgesel Düzen (Sahne - Bölge Seçimli)
+                    </option>
+                </select>
+            </div>
+
+            <div class="form-group">
                 <label>Açıklama</label>
                 <textarea name="description" rows="3" required>{{ event.description }}</textarea>
             </div>
