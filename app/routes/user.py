@@ -16,6 +16,22 @@ from app.services.registration_service import (
 user_bp = Blueprint("user", __name__, url_prefix="/user")
 
 
+def _koltuk_etiketi_al(reg) -> str | None:
+    for attr in ("seat_label", "seat_code", "seat_number", "koltuk_no"):
+        val = getattr(reg, attr, None)
+        if val:
+            return str(val)
+
+    seat = getattr(reg, "seat", None)
+    if seat is not None:
+        for attr in ("label", "code", "seat_number", "name"):
+            val = getattr(seat, attr, None)
+            if val:
+                return str(val)
+
+    return None
+
+
 @user_bp.route("/dashboard")
 @login_required
 def dashboard():
@@ -25,6 +41,7 @@ def dashboard():
             "registration": reg,
             "code": bilet_kodu_olusturma(reg.id, reg.event_id),
             "qr_url": bilet_qr_url_al(reg),
+            "seat_label": _koltuk_etiketi_al(reg),
         }
         for reg in registrations
     ]

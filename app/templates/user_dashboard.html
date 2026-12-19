@@ -7,7 +7,7 @@
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
         <div>
             <h1>Biletlerim</h1>
-            <p>Hoş geldin, <strong>{{ current_user.full_name or current_user.email }}</strong>. Aldığın tüm etkinlik biletlerini ve giriş QR kodlarını aşağıda görebilirsin.</p>
+            <p>Hoş geldin, <strong>{{ current_user.username or current_user.full_name or current_user.email }}</strong>. Aldığın tüm etkinlik biletlerini ve giriş QR kodlarını aşağıda görebilirsin.</p>
         </div>
         <a href="{{ url_for('events.list_events') }}" class="btn btn-primary">Yeni Etkinlik Keşfet</a>
     </div>
@@ -16,6 +16,7 @@
         <div style="display: grid; gap: 1.25rem;">
             {% for item in bilet_bilgileri %}
                 {% set reg = item.registration %}
+                {% set seat_no = item.seat_label or item.seat_number or reg.seat_label or reg.seat_code or reg.seat_number or (reg.seat.label if reg.seat is defined and reg.seat and reg.seat.label is defined else none) %}
                 <div class="card" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; padding: 1.25rem; gap: 1rem;">
                     <div style="flex: 1; min-width: 240px;">
                         <div style="margin-bottom: 0.5rem;">
@@ -31,7 +32,8 @@
                             <a href="{{ url_for('events.detail', event_id=reg.event.id) }}">{{ reg.event.title }}</a>
                         </h3>
                         <p style="margin: 0.25rem 0; color: #333;">
-                            <strong>Katılımcı:</strong> {{ reg.attendee_name or current_user.full_name or current_user.email }}
+                            <strong>Katılımcı:</strong> {{ reg.attendee_name or current_user.username or current_user.full_name or current_user.email }} |
+                            <strong>Koltuk:</strong> {{ seat_no or "Ayakta / Genel Giriş" }}
                         </p>
                         <p style="margin: 0.25rem 0; color: #555;">
                             <strong>Tarih:</strong> {{ reg.event.event_date.strftime('%d.%m.%Y %H:%M') }} |
