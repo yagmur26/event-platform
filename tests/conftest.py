@@ -43,7 +43,9 @@ def admin_user(app):
 
 @pytest.fixture
 def sample_category(app):
-    category = Category(name="Yazılım ve Teknoloji", description="Teknik seminer ve atölyeler")
+    category = Category(
+        name="Yazılım ve Teknoloji", description="Teknik seminer ve atölyeler"
+    )
     db.session.add(category)
     db.session.commit()
     return category

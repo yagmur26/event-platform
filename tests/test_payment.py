@@ -83,7 +83,9 @@ def payment_client():
         db.session.add_all([paid_event, free_event, sold_out_event, unpublished_event])
         db.session.flush()
 
-        diger_kullanici = User(full_name="Fatma Oğuzgüneyli", email="fatma@test.com", role="user")
+        diger_kullanici = User(
+            full_name="Fatma Oğuzgüneyli", email="fatma@test.com", role="user"
+        )
         diger_kullanici.set_password("123456")
         db.session.add(diger_kullanici)
         db.session.flush()
@@ -162,15 +164,23 @@ def test_kart_bilgisi_dogrula_eksik_hane():
 
 
 def test_kart_bilgisi_dogrula_luhn_hatali():
-    ok, msg = kart_bilgisi_dogrula("Yağmur Gül", "4532 0151 1283 0360", "12", "2028", "123")
+    ok, msg = kart_bilgisi_dogrula(
+        "Yağmur Gül", "4532 0151 1283 0360", "12", "2028", "123"
+    )
     assert ok is False
     assert "Geçersiz kart numarası" in msg
 
 
 def test_kart_bilgisi_dogrula_gecersiz_ay():
-    ok_zero, _ = kart_bilgisi_dogrula("Yağmur Gül", "4532015112830366", "0", "2028", "123")
-    ok_thirteen, _ = kart_bilgisi_dogrula("Yağmur Gül", "4532015112830366", "13", "2028", "123")
-    ok_text, _ = kart_bilgisi_dogrula("Yağmur Gül", "4532015112830366", "aa", "2028", "123")
+    ok_zero, _ = kart_bilgisi_dogrula(
+        "Yağmur Gül", "4532015112830366", "0", "2028", "123"
+    )
+    ok_thirteen, _ = kart_bilgisi_dogrula(
+        "Yağmur Gül", "4532015112830366", "13", "2028", "123"
+    )
+    ok_text, _ = kart_bilgisi_dogrula(
+        "Yağmur Gül", "4532015112830366", "aa", "2028", "123"
+    )
     assert ok_zero is False
     assert ok_thirteen is False
     assert ok_text is False
@@ -191,8 +201,12 @@ def test_kart_bilgisi_dogrula_suresi_dolmus_kart():
 
 
 def test_kart_bilgisi_dogrula_hatali_cvv():
-    ok_short, _ = kart_bilgisi_dogrula("Yağmur Gül", "4532015112830366", "12", "2028", "12")
-    ok_alpha, _ = kart_bilgisi_dogrula("Yağmur Gül", "4532015112830366", "12", "2028", "abc")
+    ok_short, _ = kart_bilgisi_dogrula(
+        "Yağmur Gül", "4532015112830366", "12", "2028", "12"
+    )
+    ok_alpha, _ = kart_bilgisi_dogrula(
+        "Yağmur Gül", "4532015112830366", "12", "2028", "abc"
+    )
     assert ok_short is False
     assert ok_alpha is False
 
@@ -243,7 +257,9 @@ def test_checkout_olmayan_veya_taslak_etkinlik_yonlendirir(payment_client):
     resp_missing = client.get("/payment/checkout/99999")
     assert resp_missing.status_code == 302
 
-    resp_unpub = client.get(f"/payment/checkout/{payment_client['unpublished_event_id']}")
+    resp_unpub = client.get(
+        f"/payment/checkout/{payment_client['unpublished_event_id']}"
+    )
     assert resp_unpub.status_code == 302
 
 

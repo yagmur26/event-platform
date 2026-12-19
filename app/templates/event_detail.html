@@ -30,7 +30,17 @@
 
                 {% if event.available_seats > 0 %}
                     {% if current_user.is_authenticated %}
-
+                        <div class="ticket-actions">
+                            {% if event.seating_type == 'standing' %}
+                                <a href="{{ url_for('events.checkout', event_id=event.id) }}" class="btn btn-primary btn-block">
+                                    Bilet Al / Bölge Seç
+                                </a>
+                            {% else %}
+                                <a href="{{ url_for('events.checkout', event_id=event.id) }}" class="btn btn-primary btn-block">
+                                    Koltuk Seç ve Bilet Al
+                                </a>
+                            {% endif %}
+                        </div>
                     {% else %}
                         <div class="login-prompt">
                             <p>Bilet alabilmek için hesabınıza giriş yapmalısınız.</p>

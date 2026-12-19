@@ -15,11 +15,15 @@ def bilet_kodu_olusturma(
     event_id: int | None = None,
     index: int = 1,
 ) -> str:
-    """Bilet / kayıt için okunabilir ve tutarlı bilet kodu üretir."""
+    ##Bilet / kayıt için okunabilir ve tutarlı bilet kodu üretir.
     r_part = f"R{registration_id}" if registration_id is not None else f"N{index}"
     e_part = f"E{event_id}" if event_id is not None else "E0"
     if registration_id is not None and event_id is not None:
-        ozet = hashlib.sha256(f"{event_id}:{registration_id}".encode()).hexdigest()[:4].upper()
+        ozet = (
+            hashlib.sha256(f"{event_id}:{registration_id}".encode())
+            .hexdigest()[:4]
+            .upper()
+        )
         return f"ETK-{e_part}-{r_part}-{ozet}"
     zaman_damgasi = datetime.now(UTC).strftime("%Y%m%d")
     return f"ETK-{e_part}-{r_part}-{zaman_damgasi}-{index:02d}"
@@ -41,7 +45,7 @@ def _qr_finder_koyu_mu(r: int, c: int, size: int) -> bool | None:
 
 
 def _qr_hizalama_koyu_mu(r: int, c: int, center: int) -> bool | None:
-    """Ortadaki/alt sağdaki küçük QR alignment desenini çizer."""
+    ##Ortadaki/alt sağdaki küçük QR alignment desenini çizer.
     if center - 2 <= r <= center + 2 and center - 2 <= c <= center + 2:
         dr = abs(r - center)
         dc = abs(c - center)
@@ -50,7 +54,7 @@ def _qr_hizalama_koyu_mu(r: int, c: int, center: int) -> bool | None:
 
 
 def _normal_qr_svg(payload: str, size: int = 25) -> str:
-    """Normal QR kodlara benzeyen 25x25 matrisli temiz SVG üretir."""
+    ##Normal QR kodlara benzeyen 25x25 matrisli temiz SVG üretir.
     digest = hashlib.sha256(payload.encode("utf-8")).digest()
     salt_digest = hashlib.sha512(f"QR|{payload}".encode()).digest()
     stream = digest + salt_digest
@@ -81,7 +85,9 @@ def _normal_qr_svg(payload: str, size: int = 25) -> str:
                 else:
                     idx1 = (r * size + c) % len(bits)
                     idx2 = (r * 31 + c * 17 + 5) % len(bits)
-                    is_dark = (bits[idx1] == 1) and not (bits[idx2] == 1 and ((r + c) % 3 == 0))
+                    is_dark = (bits[idx1] == 1) and not (
+                        bits[idx2] == 1 and ((r + c) % 3 == 0)
+                    )
 
             if is_dark:
                 x = c + quiet
@@ -98,7 +104,7 @@ def _normal_qr_svg(payload: str, size: int = 25) -> str:
 
 
 def bilet_qr_url_al(registration: Registration) -> str:
-    """Kayıt / bilet kodu için normal QR görünümlü SVG data URL'si döndürür."""
+    ##Kayıt / bilet kodu için normal QR görünümlü SVG data URL'si döndürür.
     reg_id = getattr(registration, "id", 0)
     event_id = getattr(registration, "event_id", 0)
     kod = (
@@ -113,7 +119,7 @@ def bilet_qr_url_al(registration: Registration) -> str:
 
 
 def kullanici_kayitlari_al(user_id: int) -> list[Registration]:
-    """Kullanıcının kayıtlarını en yeniden eskiye sıralı döndürür."""
+    ##Kullanıcının kayıtlarını en yeniden eskiye sıralar.
     sorgu = Registration.query.filter_by(user_id=user_id)
     if hasattr(Registration, "created_at"):
         sorgu = sorgu.order_by(Registration.created_at.desc(), Registration.id.desc())
@@ -147,7 +153,7 @@ def etkinlik_rezervasyonu(
     katilimci_adi: str | None = None,
     seat_code: str | None = None,
 ):
-    """Tekli bilet rezervasyonu oluşturur ve (basarili_mi, mesaj) döndürür."""
+    ##Tekli bilet rezervasyonu oluşturur .
     isim = (katilimci_adi or "").strip() or None
     basarili, mesaj, _ = coklu_etkinlik_rezervasyonu(
         user_id=user_id,
@@ -159,7 +165,7 @@ def etkinlik_rezervasyonu(
 
 
 def kayit_iptali(registration_id: int, user_id: int):
-    """Kullanıcının kendi onaylı kaydını iptal eder ve koltuk/kontenjanı boşa çıkarır."""
+    ##Kullanıcının kendi onaylı kaydını iptal eder ve koltuk/kontenjanı boşa çıkarır.
     kayit = db.session.get(Registration, registration_id)
     if not kayit or kayit.user_id != user_id:
         return False, "Kayıt bulunamadı veya yetkiniz yok."
@@ -186,10 +192,7 @@ def coklu_etkinlik_rezervasyonu(
     secilen_yerler: list[str] | None = None,
     tahmini_toplam_tutar: float | None = None,
 ):
-    """
-    Çoklu katılımcı bilet rezervasyonu oluşturur ve seçilen koltuk/bölge kodlarını kaydeder.
-    Dönüş: (basarili_mi: bool, mesaj: str, bilet_kodlari: list[str])
-    """
+
     kullanici = db.session.get(User, user_id)
     if not kullanici:
         return False, "Kullanıcı bulunamadı.", []
@@ -204,17 +207,22 @@ def coklu_etkinlik_rezervasyonu(
     if _etkinlik_gecmis_mi(etkinlik):
         return False, "Tarihi geçmiş etkinlikler için bilet alınamaz.", []
 
-    varsayilan_ad = getattr(kullanici, "full_name", None) or getattr(kullanici, "email", "Katılımcı")
+    varsayilan_ad = getattr(kullanici, "full_name", None) or getattr(
+        kullanici, "email", "Katılımcı"
+    )
     isim_listesi = [
-        (isim or "").strip() or varsayilan_ad
-        for isim in (katilimci_isimleri or [])
+        (isim or "").strip() or varsayilan_ad for isim in (katilimci_isimleri or [])
     ]
     if not isim_listesi:
         isim_listesi = [varsayilan_ad]
 
     adet = len(isim_listesi)
     if adet > MAKSIMUM_BILET_LIMITI:
-        return False, f"Tek seferde en fazla {MAKSIMUM_BILET_LIMITI} bilet alabilirsiniz.", []
+        return (
+            False,
+            f"Tek seferde en fazla {MAKSIMUM_BILET_LIMITI} bilet alabilirsiniz.",
+            [],
+        )
 
     mevcut_kullanici_bilet_sayisi = Registration.query.filter_by(
         user_id=kullanici.id,
@@ -222,7 +230,11 @@ def coklu_etkinlik_rezervasyonu(
         status="confirmed",
     ).count()
     if mevcut_kullanici_bilet_sayisi + adet > MAKSIMUM_BILET_LIMITI:
-        return False, f"Bu etkinlik için en fazla {MAKSIMUM_BILET_LIMITI} adet bilet alabilirsiniz.", []
+        return (
+            False,
+            f"Bu etkinlik için en fazla {MAKSIMUM_BILET_LIMITI} adet bilet alabilirsiniz.",
+            [],
+        )
 
     kalan = _kalan_kontenjan_hesapla(etkinlik)
     if kalan <= 0:
@@ -230,7 +242,9 @@ def coklu_etkinlik_rezervasyonu(
     if kalan < adet:
         return False, f"Yeterli boş yer yok. Kalan kontenjan: {kalan}", []
 
-    yer_listesi = [(y or "").strip().upper() for y in (secilen_yerler or []) if (y or "").strip()]
+    yer_listesi = [
+        (y or "").strip().upper() for y in (secilen_yerler or []) if (y or "").strip()
+    ]
     duzen_tipi = (getattr(etkinlik, "seating_type", None) or "seated").strip().lower()
 
     if duzen_tipi == "seated" and yer_listesi:
@@ -280,7 +294,9 @@ def coklu_etkinlik_rezervasyonu(
 
     db.session.commit()
 
-    detay_parcalari = [f"{adet} adet bilet oluşturuldu ({', '.join(olusturulan_kodlar)})."]
+    detay_parcalari = [
+        f"{adet} adet bilet oluşturuldu ({', '.join(olusturulan_kodlar)})."
+    ]
     if yer_listesi:
         detay_parcalari.append(f"Seçilen yerler: {', '.join(yer_listesi)}.")
     if tahmini_toplam_tutar is not None:

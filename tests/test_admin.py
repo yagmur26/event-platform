@@ -55,7 +55,9 @@ def test_admin_dashboard_and_categories_crud(
 
     assert client.get("/admin/categories").status_code == 200
 
-    res_add = client.post("/admin/categories", data={"name": "Stand-up"}, follow_redirects=True)
+    res_add = client.post(
+        "/admin/categories", data={"name": "Stand-up"}, follow_redirects=True
+    )
     assert res_add.status_code == 200
     assert "Stand-up" in res_add.get_data(as_text=True)
 
@@ -75,14 +77,18 @@ def test_admin_categories_edge_cases(client):
     _login_user(client, "admin_cat_edge@example.com", is_admin=True)
 
     ##Boş kategori adı kabul edilmemeli
-    res_empty = client.post("/admin/categories", data={"name": "  "}, follow_redirects=True)
+    res_empty = client.post(
+        "/admin/categories", data={"name": "  "}, follow_redirects=True
+    )
     assert res_empty.status_code == 200
     assert "Kategori adı boş olamaz." in res_empty.get_data(as_text=True)
     assert Category.query.count() == 0
 
     ## Aynı isimle ikinci kategorinin eklenememe durumu
     client.post("/admin/categories", data={"name": "Tiyatro"}, follow_redirects=True)
-    res_dup = client.post("/admin/categories", data={"name": "Tiyatro"}, follow_redirects=True)
+    res_dup = client.post(
+        "/admin/categories", data={"name": "Tiyatro"}, follow_redirects=True
+    )
     assert res_dup.status_code == 200
     assert "Bu kategori zaten mevcut." in res_dup.get_data(as_text=True)
     assert Category.query.count() == 1
@@ -100,9 +106,13 @@ def test_admin_events_create_and_delete(client):
 
     assert client.get("/admin/events").status_code == 200
 
-    res_invalid = client.post("/admin/events", data={"title": ""}, follow_redirects=True)
+    res_invalid = client.post(
+        "/admin/events", data={"title": ""}, follow_redirects=True
+    )
     assert res_invalid.status_code == 200
-    assert Event.query.count() == 0  ##eksik veri gönderdik gerçekten kaydedilmediğini test ediyoruz
+    assert (
+        Event.query.count() == 0
+    )  ##eksik veri gönderdik gerçekten kaydedilmediğini test ediyoruz
 
     res_create = client.post(
         "/admin/events",
@@ -159,7 +169,9 @@ def test_admin_toggle_user_status(
     assert res.status_code == 200
 
     db.session.refresh(target)
-    assert target.is_active is (not initial_status)  ## başlangıçtaki değerin tersi olmalı yanıt
+    assert target.is_active is (
+        not initial_status
+    )  ## başlangıçtaki değerin tersi olmalı yanıt
 
     ##admin kendi hesabını pasif yapmaması gerekli
     client.post(f"/admin/users/toggle/{admin.id}", follow_redirects=True)
@@ -196,7 +208,9 @@ def test_admin_edit_and_toggle_publish_event(
 
     ##düzenleme sayfası açılıyor mu , olmayan ID ye gidiyor mu?
     assert client.get(f"/admin/events/edit/{event.id}").status_code == 200
-    assert client.get("/admin/events/edit/9999", follow_redirects=True).status_code == 200
+    assert (
+        client.get("/admin/events/edit/9999", follow_redirects=True).status_code == 200
+    )
 
     ##eksik veri olunc güncelleme olmamalı
     res_bad = client.post(
@@ -270,7 +284,7 @@ def test_admin_participants_list_and_cancel(
 
     ev = Event(
         title="Yazılım Zirvesi",
-        description= "Zirve Açıklaması",
+        description="Zirve Açıklaması",
         location="İstanbul",
         event_date=datetime(2027, 8, 1, 10, 0),
         price=0,

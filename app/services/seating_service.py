@@ -15,7 +15,11 @@ def ana_fiyat_al(event) -> float:
 
 
 def etkinlik_duzen_tipi_al(event, layout_type: str | None = None) -> str:
-    secim = (layout_type or getattr(event, "seating_type", None) or "seated").strip().lower()
+    secim = (
+        (layout_type or getattr(event, "seating_type", None) or "seated")
+        .strip()
+        .lower()
+    )
     return "standing" if secim == "standing" else "seated"
 
 
@@ -42,7 +46,7 @@ def dolu_yer_kodlarini_al(event_id: int) -> list[str]:
 
 def oturma_plani_olusturma(event, layout_type: str | None = None) -> list[dict]:
     """
-    Etkinlik düzenine ('seated' veya 'standing') göre koltuk veya bölge listesi üretir.
+    Etkinlik düzenine ('seated' veya 'standing') göre referans sahne blok/koltuk planı üretir.
     """
     duzen = etkinlik_duzen_tipi_al(event, layout_type)
     kapasite = max(int(getattr(event, "capacity", 0) or 0), 1)
@@ -56,18 +60,23 @@ def oturma_plani_olusturma(event, layout_type: str | None = None) -> list[dict]:
         kalan_dolu_sayaci[kod] = kalan_dolu_sayaci.get(kod, 0) + 1
 
     if duzen == "standing":
+        # (kod, bölge adı, fiyat farkı, kapasite oranı, slot/tier)
         blok_dagilimi = [
-            ("SAHNE-ON", "Sahne Önü Alan", 200.0, 0.25),
-            ("F-BLOK", "F Blok (Sahne Karşısı)", 150.0, 0.25),
-            ("A-BLOK", "A-B Blok (Yan Sahne)", 100.0, 0.20),
-            ("C-BLOK", "C-D Blok (Orta Alan)", 50.0, 0.15),
-            ("GENEL-ALAN", "Genel Ayakta / Arka Alan", 0.0, 0.15),
+            ("VIP-BLOK", "VIP", 260.0, 0.10, "vip"),
+            ("B1-BLOK", "B1 BLOK", 210.0, 0.12, "upper"),
+            ("B-BLOK", "B BLOK", 200.0, 0.11, "upper"),
+            ("A-BLOK", "A BLOK", 200.0, 0.11, "upper"),
+            ("A1-BLOK", "A1 BLOK", 210.0, 0.12, "upper"),
+            ("F-BLOK", "F BLOK", 150.0, 0.13, "lower"),
+            ("E-BLOK", "E BLOK", 120.0, 0.10, "lower"),
+            ("D-BLOK", "D BLOK", 120.0, 0.10, "lower"),
+            ("C-BLOK", "C BLOK", 150.0, 0.11, "lower"),
         ]
 
         bolgeler: list[dict] = []
         toplam_atanan = 0
 
-        for idx, (kod, bolge_adi, fiyat_farki, oran) in enumerate(blok_dagilimi):
+        for idx, (kod, bolge_adi, fiyat_farki, oran, slot) in enumerate(blok_dagilimi):
             if idx == len(blok_dagilimi) - 1:
                 adet = max(1, kapasite - toplam_atanan)
             else:
@@ -84,6 +93,10 @@ def oturma_plani_olusturma(event, layout_type: str | None = None) -> list[dict]:
                     "code": kod,
                     "zone": bolge_adi,
                     "kind": "zone",
+                    "slot": slot,
+                    "tier": "vip"
+                    if slot == "vip"
+                    else ("standart" if slot == "upper" else "arka"),
                     "price_diff": float(fiyat_farki),
                     "total_price": round(ana_fiyat + float(fiyat_farki), 2),
                     "occupied": kalan_adet <= 0,
@@ -100,13 +113,13 @@ def oturma_plani_olusturma(event, layout_type: str | None = None) -> list[dict]:
     arka_sayisi = max(0, kapasite - vip_sayisi - std_sayisi)
 
     bolgeler_koltuk = [
-        ("VIP", "En Ön / VIP", 250.0, vip_sayisi),
-        ("STD", "Sahne Önü / Standart", 100.0, std_sayisi),
-        ("ARK", "Arka Sıra / Balkon", 0.0, arka_sayisi),
+        ("VIP", "VIP / En Ön", 250.0, vip_sayisi, "vip"),
+        ("STD", "B1-B-A-A1 / Ön Sıra", 120.0, std_sayisi, "standart"),
+        ("ARK", "F-E-D-C / Arka Sıra", 0.0, arka_sayisi, "arka"),
     ]
 
     koltuklar: list[dict] = []
-    for kod, bolge_adi, fiyat_farki, adet in bolgeler_koltuk:
+    for kod, bolge_adi, fiyat_farki, adet, tier in bolgeler_koltuk:
         for i in range(1, adet + 1):
             yer_kodu = f"{kod}-{i:02d}"
             dolu_mu = False
@@ -119,6 +132,7 @@ def oturma_plani_olusturma(event, layout_type: str | None = None) -> list[dict]:
                     "code": yer_kodu,
                     "zone": bolge_adi,
                     "kind": "seat",
+                    "tier": tier,
                     "price_diff": float(fiyat_farki),
                     "total_price": round(ana_fiyat + float(fiyat_farki), 2),
                     "occupied": dolu_mu,

@@ -96,7 +96,9 @@ def test_gecmis_tarihli_ve_eksik_kayit_rezervasyon(app, sample_user, sample_even
 
 def test_kayit_iptal_sureci(app, sample_user, sample_event):
     with app.app_context():
-        etkinlik_rezervasyonu(sample_user.id, sample_event.id, katilimci_adi="Arkadaşım")
+        etkinlik_rezervasyonu(
+            sample_user.id, sample_event.id, katilimci_adi="Arkadaşım"
+        )
         reg = Registration.query.filter_by(
             user_id=sample_user.id,
             event_id=sample_event.id,

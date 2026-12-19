@@ -31,7 +31,9 @@ def dashboard():
         "total_registrations": Registration.query.filter_by(status="confirmed").count(),
     }
     recent_events = Event.query.order_by(Event.id.desc()).limit(5).all()
-    return render_template("admin_dashboard.html", stats=stats, recent_events=recent_events)
+    return render_template(
+        "admin_dashboard.html", stats=stats, recent_events=recent_events
+    )
 
 
 @admin_bp.route("/events", methods=["GET", "POST"])
@@ -72,7 +74,9 @@ def events():
 
     all_events = Event.query.order_by(Event.event_date.desc()).all()
     all_categories = Category.query.order_by(Category.name.asc()).all()
-    return render_template("admin_events.html", events=all_events, categories=all_categories)
+    return render_template(
+        "admin_events.html", events=all_events, categories=all_categories
+    )
 
 
 @admin_bp.route("/events/edit/<int:event_id>", methods=["GET", "POST"])
@@ -102,7 +106,9 @@ def edit_event(event_id):
             event.image_filename = image_url
         event.price = request.form.get("price", type=float) or 0.0
         event.capacity = request.form.get("capacity", type=int) or event.capacity
-        event.category_id = request.form.get("category_id", type=int) or event.category_id
+        event.category_id = (
+            request.form.get("category_id", type=int) or event.category_id
+        )
         event.seating_type = _parse_seating_type(request.form.get("seating_type"))
         event.is_published = bool(request.form.get("is_published"))
 
@@ -111,7 +117,9 @@ def edit_event(event_id):
         return redirect(url_for("admin.events"))
 
     all_categories = Category.query.order_by(Category.name.asc()).all()
-    return render_template("admin_edit_event.html", event=event, categories=all_categories)
+    return render_template(
+        "admin_edit_event.html", event=event, categories=all_categories
+    )
 
 
 @admin_bp.route("/events/toggle-publish/<int:event_id>", methods=["POST"])

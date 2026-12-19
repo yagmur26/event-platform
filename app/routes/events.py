@@ -58,9 +58,8 @@ def checkout(event_id: int):
 
     bos_yer_sayisi = sum(1 for y in yerler if not y["occupied"])
     max_tickets = min(MAKSIMUM_BILET_LIMITI, max(0, bos_yer_sayisi))
-    varsayilan_ad = (
-        getattr(current_user, "full_name", None)
-        or getattr(current_user, "email", "Katılımcı")
+    varsayilan_ad = getattr(current_user, "full_name", None) or getattr(
+        current_user, "email", "Katılımcı"
     )
 
     if request.method == "POST":
@@ -81,9 +80,7 @@ def checkout(event_id: int):
         ]
 
         secilen_yerler = [
-            y.strip().upper()
-            for y in request.form.getlist("seats")
-            if y.strip()
+            y.strip().upper() for y in request.form.getlist("seats") if y.strip()
         ]
 
         if duzen_tipi == "standing" and len(secilen_yerler) == 1 and kisi_sayisi > 1:
@@ -115,7 +112,9 @@ def checkout(event_id: int):
             return redirect(url_for("user.dashboard"))
         return redirect(url_for("events.checkout", event_id=etkinlik.id))
 
-    etkinlik_tarihi = getattr(etkinlik, "date", None) or getattr(etkinlik, "event_date", None)
+    etkinlik_tarihi = getattr(etkinlik, "date", None) or getattr(
+        etkinlik, "event_date", None
+    )
 
     return render_template(
         "event_checkout.html",

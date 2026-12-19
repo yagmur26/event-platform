@@ -9,8 +9,10 @@ class Registration(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
     event_id = db.Column(db.Integer, db.ForeignKey("events.id"), nullable=False)
-    attendee_name = db.Column(db.String(120), nullable=True)  
-    status = db.Column(db.String(20), nullable=False, default="confirmed")  # 'confirmed' veya 'cancelled'
+    attendee_name = db.Column(db.String(120), nullable=True)
+    status = db.Column(
+        db.String(20), nullable=False, default="confirmed"
+    )  # 'confirmed' veya 'cancelled'
     registered_at = db.Column(db.DateTime, default=lambda: datetime.now(UTC))
 
     seat_code = db.Column(db.String(32), nullable=True, index=True)

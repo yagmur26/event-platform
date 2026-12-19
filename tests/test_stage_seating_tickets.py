@@ -143,11 +143,6 @@ def _login_client(app, client, user):
             sess["_user_id"] = str(user.id)
             sess["_fresh"] = True
 
-    with client.session_transaction() as sess:
-        if "_user_id" not in sess:
-            sess["_user_id"] = str(user.id)
-            sess["_fresh"] = True
-
 
 def test_oturmali_plan_ve_fiyat_farki(seated_event):
     plan = oturma_plani_olusturma(seated_event, layout_type="seated")
@@ -157,19 +152,19 @@ def test_oturmali_plan_ve_fiyat_farki(seated_event):
     assert etkinlik_duzen_tipi_al(seated_event) == "seated"
 
     zones = [item["zone"] for item in plan]
-    assert "En Ön / VIP" in zones
-    assert "Sahne Önü / Standart" in zones
-    assert "Arka Sıra / Balkon" in zones
+    assert "VIP / En Ön" in zones
+    assert "B1-B-A-A1 / Ön Sıra" in zones
+    assert "F-E-D-C / Arka Sıra" in zones
 
-    vip_seat = next(item for item in plan if item["zone"] == "En Ön / VIP")
-    std_seat = next(item for item in plan if item["zone"] == "Sahne Önü / Standart")
-    back_seat = next(item for item in plan if item["zone"] == "Arka Sıra / Balkon")
+    vip_seat = next(item for item in plan if item["zone"] == "VIP / En Ön")
+    std_seat = next(item for item in plan if item["zone"] == "B1-B-A-A1 / Ön Sıra")
+    back_seat = next(item for item in plan if item["zone"] == "F-E-D-C / Arka Sıra")
 
     assert vip_seat["price_diff"] == 250.0
     assert vip_seat["total_price"] == 400.0
 
-    assert std_seat["price_diff"] == 100.0
-    assert std_seat["total_price"] == 250.0
+    assert std_seat["price_diff"] == 120.0
+    assert std_seat["total_price"] == 270.0
 
     assert back_seat["price_diff"] == 0.0
     assert back_seat["total_price"] == 150.0
@@ -182,12 +177,45 @@ def test_ayakta_bolge_plani_uretir(standing_event):
     assert etkinlik_duzen_tipi_al(standing_event) == "standing"
     assert sum(item["capacity"] for item in plan) == standing_event.capacity
 
-    sahne_onu = next(item for item in plan if item["code"] == "SAHNE-ON")
-    assert sahne_onu["kind"] == "zone"
-    assert sahne_onu["price_diff"] == 200.0
-    assert sahne_onu["total_price"] == 400.0
-    assert sahne_onu["remaining"] == sahne_onu["capacity"]
-    assert sahne_onu["occupied"] is False
+    vip_bolgesi = next(item for item in plan if item["code"] == "VIP-BLOK")
+    assert vip_bolgesi["kind"] == "zone"
+    assert vip_bolgesi["price_diff"] == 260.0
+    assert vip_bolgesi["total_price"] == 460.0
+    assert vip_bolgesi["remaining"] == vip_bolgesi["capacity"]
+    assert vip_bolgesi["occupied"] is False
+
+
+def test_checkout_sayfasi_acilir_ve_post_calisir(
+    app, client, seated_event, sample_user
+):
+    _login_client(app, client, sample_user)
+
+    get_resp = client.get(f"/events/{seated_event.id}/checkout")
+    assert get_resp.status_code == 200
+    html = get_resp.get_data(as_text=True)
+    assert "SAHNE" in html
+    assert "VIP / En Ön" in html
+    assert "B1-B-A-A1 / Ön Sıra" in html
+    assert "F-E-D-C / Arka Sıra" in html
+
+    post_resp = client.post(
+        f"/events/{seated_event.id}/checkout",
+        data={
+            "ticket_count": "2",
+            "attendee_0": "Fatma Oğuzgüneyli",
+            "attendee_1": "Misafir 1",
+            "seats": ["VIP-01", "STD-01"],
+        },
+        follow_redirects=False,
+    )
+    assert post_resp.status_code in (302, 303)
+
+    onaylilar = Registration.query.filter_by(
+        event_id=seated_event.id,
+        status="confirmed",
+    ).all()
+    assert len(onaylilar) == 2
+    assert {r.seat_code for r in onaylilar} == {"VIP-01", "STD-01"}
 
 
 def test_secilen_koltuk_gercekten_dolu_gorunur(seated_event, sample_user):
@@ -261,37 +289,8 @@ def test_coklu_katilimci_ve_limit_kontrolu(seated_event, sample_user):
 
     kayitli_koltuklar = {
         r.seat_code
-        for r in Registration.query.filter_by(event_id=seated_event.id, status="confirmed").all()
+        for r in Registration.query.filter_by(
+            event_id=seated_event.id, status="confirmed"
+        ).all()
     }
     assert kayitli_koltuklar == {"VIP-01", "VIP-02", "ARK-01"}
-
-
-def test_checkout_sayfasi_acilir_ve_post_calisir(app, client, seated_event, sample_user):
-    _login_client(app, client, sample_user)
-
-    get_resp = client.get(f"/events/{seated_event.id}/checkout")
-    assert get_resp.status_code == 200
-    html = get_resp.get_data(as_text=True)
-    assert "SAHNE" in html
-    assert "En Ön / VIP" in html
-    assert "Sahne Önü / Standart" in html
-    assert "Arka Sıra / Balkon" in html
-
-    post_resp = client.post(
-        f"/events/{seated_event.id}/checkout",
-        data={
-            "ticket_count": "2",
-            "attendee_0": "Fatma Oğuzgüneyli",
-            "attendee_1": "Misafir 1",
-            "seats": ["VIP-01", "STD-01"],
-        },
-        follow_redirects=False,
-    )
-    assert post_resp.status_code in (302, 303)
-
-    onaylilar = Registration.query.filter_by(
-        event_id=seated_event.id,
-        status="confirmed",
-    ).all()
-    assert len(onaylilar) == 2
-    assert {r.seat_code for r in onaylilar} == {"VIP-01", "STD-01"}

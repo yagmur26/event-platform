@@ -41,6 +41,7 @@ def create_app(config_class=Config):
 
     # Hata sayfalarını (403, 404, 500) kaydet
     from app.errors.handlers import register_error_handlers
+
     register_error_handlers(app)
 
     return app

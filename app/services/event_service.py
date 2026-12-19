@@ -27,8 +27,10 @@ def yakin_etkinlikler(limit=6):
     )
 
 
-def etkinlik_filtreleme(search_query=None, category_id=None, sort_by="date_asc", limit=None):
-    query=Event.query.outerjoin(Category).filter(Event.is_published.is_(True))
+def etkinlik_filtreleme(
+    search_query=None, category_id=None, sort_by="date_asc", limit=None
+):
+    query = Event.query.outerjoin(Category).filter(Event.is_published.is_(True))
 
     if search_query:
         pattern = f"%{search_query.strip()}%"
