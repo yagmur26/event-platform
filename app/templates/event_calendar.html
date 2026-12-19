@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% block title %}Etkinlik Takvimi - EtkinlikBilet{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container">
+        <div class="calendar-topbar">
+            <div class="calendar-title-group">
+                <h1>Etkinlik Takvimi</h1>
+                <span class="calendar-range-badge">
+                    {{ start_date.strftime('%d.%m.%Y') }} – {{ end_date.strftime('%d.%m.%Y') }}
+                </span>
+            </div>
+
+            <div class="calendar-nav-controls">
+                <a class="btn btn-outline btn-sm"
+                   href="{{ url_for('events.calendar', start=prev_start, end=prev_end, q=q, category_id=selected_category or '') }}"
+                   aria-label="Önceki dönem">&lt;</a>
+                <a class="btn btn-outline btn-sm"
+                   href="{{ url_for('events.calendar', start=next_start, end=next_end, q=q, category_id=selected_category or '') }}"
+                   aria-label="Sonraki dönem">&gt;</a>
+            </div>
+        </div>
+
+        <form method="GET" action="{{ url_for('events.calendar') }}" class="calendar-filter-bar">
+            <input type="date" name="start" value="{{ start_date.isoformat() }}" aria-label="Başlangıç tarihi">
+            <input type="date" name="end" value="{{ end_date.isoformat() }}" aria-label="Bitiş tarihi">
+            <input type="text" name="q" value="{{ q }}" placeholder="Etkinlik veya mekan ara...">
+            <select name="category_id" aria-label="Kategori">
+                <option value="">Tüm Kategoriler</option>
+                {% for cat in categories %}
+                    <option value="{{ cat.id }}" {% if selected_category == cat.id %}selected{% endif %}>
+                        {{ cat.name }}
+                    </option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-primary btn-sm">Filtrele</button>
+        </form>
+
+        {% if days %}
+            <div class="calendar-timeline">
+                {% for day in days %}
+                    <div class="calendar-day-row">
+                        <div class="calendar-day-meta">
+                            <div class="calendar-day-num">{{ day.date.strftime('%d') }}</div>
+                            <div class="calendar-day-info">
+                                <div class="calendar-day-month">{{ day.date.strftime('%b')|upper }}</div>
+                                <div class="calendar-day-weekday">
+                                    {{ day.date.strftime('%a') }}
+                                    {% if day.date == today %}
+                                        <span class="calendar-today-tag">· Bugün</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <ul class="calendar-events-list">
+                            {% for item in day["items"] %}
+                                <li class="calendar-event-item">
+                                    <span class="calendar-dot dot-{{ loop.index0 % 5 }}"></span>
+                                    <span class="calendar-time">{{ item.time }}</span>
+                                    <a href="{{ url_for('events.detail', event_id=item.event.id) }}" class="calendar-event-title">
+                                        {{ item.event.title }}
+                                    </a>
+                                    {% if item.venue %}
+                                        <span class="calendar-venue">· {{ item.venue }}</span>
+                                    {% endif %}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="ticket-box" style="text-align:center; margin-top:24px;">
+                <p>Seçilen tarih aralığında etkinlik bulunamadı.</p>
+            </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

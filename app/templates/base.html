@@ -20,6 +20,8 @@
             <ul class="nav-links" id="navLinks">
                 <li><a href="{{ url_for('main.index') }}">Ana Sayfa</a></li>
                 <li><a href="{{ url_for('events.list_events') }}">Etkinlikler</a></li>
+                <li><a href="{{ url_for('events.calendar') }}">Etkinlik Takvimi</a></li>
+
                 {% if current_user.is_authenticated %}
                     <li><a href="{{ url_for('user.dashboard') }}">Biletlerim</a></li>
                     {% if current_user.is_admin %}
