@@ -1,4 +1,13 @@
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask import (
+    Blueprint,
+    abort,
+    flash,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
 from flask_login import current_user, login_required
 
 from app.extensions import db
@@ -8,10 +17,7 @@ from app.services.event_service import (
     tum_kategoriler,
     yayinda_olan_etkinlikler,
 )
-from app.services.registration_service import (
-    MAKSIMUM_BILET_LIMITI,
-    coklu_etkinlik_rezervasyonu,
-)
+from app.services.registration_service import MAKSIMUM_BILET_LIMITI
 from app.services.seating_service import (
     ana_fiyat_al,
     etkinlik_duzen_tipi_al,
@@ -83,6 +89,13 @@ def checkout(event_id: int):
             y.strip().upper() for y in request.form.getlist("seats") if y.strip()
         ]
 
+        if not secilen_yerler:
+            flash(
+                "Ödeme aşamasına geçmek için en az bir bölge veya koltuk seçmelisiniz.",
+                "error",
+            )
+            return redirect(url_for("events.checkout", event_id=etkinlik.id))
+
         if duzen_tipi == "standing" and len(secilen_yerler) == 1 and kisi_sayisi > 1:
             secilen_yerler = [secilen_yerler[0]] * kisi_sayisi
 
@@ -99,18 +112,24 @@ def checkout(event_id: int):
                 else:
                     toplam_tutar += ana_fiyat
 
-        basarili, mesaj, _ = coklu_etkinlik_rezervasyonu(
-            user_id=current_user.id,
-            event_id=etkinlik.id,
-            katilimci_isimleri=katilimci_isimleri,
-            secilen_yerler=secilen_yerler,
-            tahmini_toplam_tutar=toplam_tutar,
-        )
+        # Ödeme ekranına seçimleri kayıpsız taşı
+        pending_payloads = session.get("pending_checkouts", {})
+        pending_payloads[str(etkinlik.id)] = {
+            "ticket_count": kisi_sayisi,
+            "attendees": katilimci_isimleri,
+            "seats": secilen_yerler,
+            "total_amount": round(float(toplam_tutar), 2),
+        }
+        session["pending_checkouts"] = pending_payloads
+        session.modified = True
 
-        flash(mesaj, "success" if basarili else "error")
-        if basarili:
-            return redirect(url_for("user.dashboard"))
-        return redirect(url_for("events.checkout", event_id=etkinlik.id))
+        return redirect(
+            url_for(
+                "payment.checkout",
+                event_id=etkinlik.id,
+                katilimci_adi=katilimci_isimleri[0],
+            )
+        )
 
     etkinlik_tarihi = getattr(etkinlik, "date", None) or getattr(
         etkinlik, "event_date", None

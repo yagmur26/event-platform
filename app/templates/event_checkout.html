@@ -371,6 +371,12 @@
     .page-heading {
         margin: 0;
     }
+    .selection-warning {
+        color: #b91c1c;
+        font-size: 0.9rem;
+        font-weight: 600;
+        margin: 0 0 0.75rem;
+    }
 </style>
 
 <section class="dome-page" data-capacity="{{ event.capacity | default(100) | int }}" id="checkoutConfig" data-layout-type="{{ layout_type }}" data-base-price="{{ base_price | float }}">
@@ -651,7 +657,11 @@
                     <span id="totalPriceDisplay">{{ "%.2f"|format(base_price | float) }} TL</span>
                 </p>
 
-                <button type="submit" class="btn btn-primary">Bilet Al</button>
+                <p id="selectionWarning" class="selection-warning">
+                    Ödeme aşamasına geçmek için en az bir bölge veya koltuk seçin.
+                </p>
+
+                <button type="submit" id="paySubmitBtn" class="btn btn-primary">Ödeme Yap</button>
             </div>
         </form>
 
@@ -659,12 +669,15 @@
             const configEl = document.getElementById("checkoutConfig");
             const layoutType = configEl ? configEl.dataset.layoutType : "seated";
             const basePrice = Number(configEl ? configEl.dataset.basePrice : 0) || 0;
+            const checkoutForm = document.getElementById("checkoutForm");
             const countSelect = document.getElementById("ticket_count");
             const rows = document.querySelectorAll(".attendee-row");
             const checkboxes = document.querySelectorAll(".seat-checkbox");
             const allDots = document.querySelectorAll(".seat-dot");
             const totalDisplay = document.getElementById("totalPriceDisplay");
             const summaryDisplay = document.getElementById("selectedSummary");
+            const warningEl = document.getElementById("selectionWarning");
+            const payBtn = document.getElementById("paySubmitBtn");
 
             function applyDomeCurves() {
                 allDots.forEach((dot) => {
@@ -701,6 +714,14 @@
 
                 syncVisualStates();
 
+                const hasSelection = checkedBoxes.length > 0;
+                if (warningEl) {
+                    warningEl.style.display = hasSelection ? "none" : "block";
+                }
+                if (payBtn) {
+                    payBtn.disabled = !hasSelection;
+                }
+
                 let total = 0;
                 const secilenKodlar = checkedBoxes.map((cb) => cb.value);
 
@@ -716,9 +737,21 @@
                 }
 
                 totalDisplay.textContent = total.toFixed(2) + " TL";
-                summaryDisplay.textContent = secilenKodlar.length > 0
+                summaryDisplay.textContent = hasSelection
                     ? "Seçilen: " + secilenKodlar.join(", ")
-                    : "Henüz koltuk/bölge seçilmedi (ana fiyat uygulanır)";
+                    : "Ödeme için bölge/koltuk seçilmelidir";
+            }
+
+            if (checkoutForm) {
+                checkoutForm.addEventListener("submit", (e) => {
+                    const checkedCount = Array.from(checkboxes).filter((cb) => cb.checked).length;
+                    if (checkedCount === 0) {
+                        e.preventDefault();
+                        if (warningEl) {
+                            warningEl.style.display = "block";
+                        }
+                    }
+                });
             }
 
             countSelect.addEventListener("change", updateForm);

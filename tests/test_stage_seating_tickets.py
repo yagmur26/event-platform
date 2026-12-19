@@ -209,6 +209,24 @@ def test_checkout_sayfasi_acilir_ve_post_calisir(
         follow_redirects=False,
     )
     assert post_resp.status_code in (302, 303)
+    assert f"/payment/checkout/{seated_event.id}" in post_resp.headers["Location"]
+
+    pay_get = client.get(post_resp.headers["Location"])
+    assert pay_get.status_code == 200
+
+    pay_resp = client.post(
+        f"/payment/process/{seated_event.id}",
+        data={
+            "katilimci_adi": "Fatma Oğuzgüneyli",
+            "card_holder": "Fatma Oguzguneyli",
+            "card_number": "4111111111111111",
+            "expiry_month": "12",
+            "expiry_year": "2029",
+            "cvv": "123",
+        },
+        follow_redirects=False,
+    )
+    assert pay_resp.status_code in (302, 303)
 
     onaylilar = Registration.query.filter_by(
         event_id=seated_event.id,
