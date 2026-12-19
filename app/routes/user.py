@@ -4,6 +4,7 @@ from flask_login import current_user, login_required
 from app.extensions import db
 from app.models.event import Event
 from app.models.favorite import Favorite
+from app.models.user import User
 from app.services.registration_service import (
     bilet_kodu_olusturma,
     bilet_qr_url_al,
@@ -80,3 +81,81 @@ def toggle_favorite(event_id: int):
         flash("Etkinlik favorilere eklendi.", "success")
 
     return redirect(request.referrer or url_for("user.favorites"))
+
+
+@user_bp.route("/profil", methods=["GET", "POST"])
+@login_required
+def profil():
+    if request.method == "POST":
+        form_turu = request.form.get("form_turu", "profil")
+
+        if form_turu == "sifre":
+            return _sifre_degistir()
+
+        ad = (request.form.get("ad") or "").strip()
+        soyad = (request.form.get("soyad") or "").strip()
+        ad_soyad = " ".join(parca for parca in (ad, soyad) if parca)
+        telefon = (request.form.get("telefon") or "").strip()
+        email = (request.form.get("email") or "").strip().lower()
+
+        if not ad_soyad or not email:
+            flash("Ad, soyad ve e-posta alanları zorunludur.", "danger")
+            return redirect(url_for("user.profil"))
+
+        email_cakisma = User.query.filter(
+            User.email == email,
+            User.id != current_user.id,
+        ).first()
+        if email_cakisma:
+            flash("Bu e-posta adresi başka bir hesapta kullanılıyor.", "danger")
+            return redirect(url_for("user.profil"))
+
+        current_user.full_name = ad_soyad
+        current_user.phone = telefon or None
+        current_user.email = email
+
+        db.session.commit()
+        flash("Profil bilgileriniz güncellendi.", "success")
+        return redirect(url_for("user.profil"))
+
+    ad_parcalari = (current_user.full_name or "").strip().split(None, 1)
+    ad_degeri = ad_parcalari[0] if len(ad_parcalari) > 0 else ""
+    soyad_degeri = ad_parcalari[1] if len(ad_parcalari) > 1 else ""
+
+    return render_template(
+        "profile.html",
+        ad_degeri=ad_degeri,
+        soyad_degeri=soyad_degeri,
+    )
+
+
+def _sifre_degistir():
+    mevcut_sifre = request.form.get("mevcut_sifre") or ""
+    yeni_sifre = request.form.get("yeni_sifre") or ""
+    yeni_sifre_tekrar = request.form.get("yeni_sifre_tekrar") or ""
+
+    sifre_dogru = (
+        current_user.check_password(mevcut_sifre)
+        if hasattr(current_user, "check_password")
+        else current_user.sifre_kontrol(mevcut_sifre)
+    )
+    if not sifre_dogru:
+        flash("Mevcut şifreniz hatalı.", "danger")
+        return redirect(url_for("user.profil"))
+
+    if len(yeni_sifre) < 6:
+        flash("Yeni şifre en az 6 karakter olmalıdır.", "danger")
+        return redirect(url_for("user.profil"))
+
+    if yeni_sifre != yeni_sifre_tekrar:
+        flash("Yeni şifreler birbiriyle eşleşmiyor.", "danger")
+        return redirect(url_for("user.profil"))
+
+    if hasattr(current_user, "set_password"):
+        current_user.set_password(yeni_sifre)
+    else:
+        current_user.sifre_ayarla(yeni_sifre)
+
+    db.session.commit()
+    flash("Şifreniz başarıyla değiştirildi.", "success")
+    return redirect(url_for("user.profil"))

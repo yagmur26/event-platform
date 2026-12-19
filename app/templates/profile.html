@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Profilim - EtkinlikBilet{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
+{% endblock %}
+
+{% block content %}
+<section class="container profile-page">
+    <div class="profile-header">
+        <h1>Profilim</h1>
+        <p>Ad, soyad, telefon, e-posta, kullanıcı adı ve şifre bilgilerini buradan yönetebilirsin.</p>
+    </div>
+
+    <div class="profile-grid">
+        <div class="profile-card">
+            <h2>Kişisel Bilgiler</h2>
+            <form method="POST" action="{{ url_for('user.profil') }}" class="profile-form">
+                <input type="hidden" name="form_turu" value="profil">
+
+                <div class="form-row">
+                    <label for="ad">Ad</label>
+                    <input id="ad" name="ad" type="text" value="{{ ad_degeri }}" required>
+                </div>
+
+                <div class="form-row">
+                    <label for="soyad">Soyad</label>
+                    <input id="soyad" name="soyad" type="text" value="{{ soyad_degeri }}">
+                </div>
+
+                <div class="form-row">
+                    <label for="kullanici_adi">Kullanıcı Adı</label>
+                    <input id="kullanici_adi" name="kullanici_adi" type="text" value="{{ current_user.email.split('@')[0] if current_user.email else '' }}" disabled>
+                </div>
+
+                <div class="form-row">
+                    <label for="email">E-posta</label>
+                    <input id="email" name="email" type="email" value="{{ current_user.email or '' }}" required>
+                </div>
+
+                <div class="form-row">
+                    <label for="telefon">Telefon Numarası</label>
+                    <input id="telefon" name="telefon" type="tel" value="{{ current_user.phone or '' }}" placeholder="05xx xxx xx xx">
+                </div>
+
+                <button type="submit" class="btn btn-primary">Bilgileri Kaydet</button>
+            </form>
+        </div>
+
+        <div class="profile-card">
+            <h2>Şifre Değiştir</h2>
+            <form method="POST" action="{{ url_for('user.profil') }}" class="profile-form">
+                <input type="hidden" name="form_turu" value="sifre">
+
+                <div class="form-row">
+                    <label for="mevcut_sifre">Mevcut Şifre</label>
+                    <input id="mevcut_sifre" name="mevcut_sifre" type="password" required>
+                </div>
+
+                <div class="form-row">
+                    <label for="yeni_sifre">Yeni Şifre</label>
+                    <input id="yeni_sifre" name="yeni_sifre" type="password" minlength="6" required>
+                </div>
+
+                <div class="form-row">
+                    <label for="yeni_sifre_tekrar">Yeni Şifre (Tekrar)</label>
+                    <input id="yeni_sifre_tekrar" name="yeni_sifre_tekrar" type="password" minlength="6" required>
+                </div>
+
+                <button type="submit" class="btn btn-outline">Şifreyi Güncelle</button>
+            </form>
+        </div>
+    </div>
+</section>
+{% endblock %}

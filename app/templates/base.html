@@ -8,7 +8,8 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/user.css') }}">
     <style>
-        .nav-fav-link {
+        .nav-fav-link,
+        .nav-profile-link {
             display: inline-flex;
             align-items: center;
             justify-content: center;
@@ -24,7 +25,13 @@
             color: #e11d48;
             background-color: #fff1f2;
         }
-        .nav-fav-link svg {
+        .nav-profile-link:hover,
+        .nav-profile-link.active {
+            color: #1d4ed8;
+            background-color: #eff6ff;
+        }
+        .nav-fav-link svg,
+        .nav-profile-link svg {
             width: 18px;
             height: 18px;
             fill: currentColor;
@@ -56,6 +63,18 @@
                         >
                             <svg viewBox="0 0 24 24" aria-hidden="true">
                                 <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                            </svg>
+                        </a>
+                    </li>
+                    <li class="nav-profile-item">
+                        <a
+                            href="{{ url_for('user.profil') }}"
+                            class="nav-profile-link {% if request.path.startswith('/user/profil') %}active{% endif %}"
+                            aria-label="Profilim"
+                            title="Profilim"
+                        >
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2c-3.33 0-10 1.67-10 5v2h20v-2c0-3.33-6.67-5-10-5z"/>
                             </svg>
                         </a>
                     </li>
@@ -437,6 +456,8 @@
                 modalBackdrop.hidden = false;
                 requestAnimationFrame(() => modalBackdrop.classList.add('open'));
             }
+
+            window.ebOpenModal = openModal;
 
             closeDrawer(true);
             closeModal(true);
