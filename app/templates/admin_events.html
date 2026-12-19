@@ -75,8 +75,13 @@
             </div>
 
             <div class="form-group">
-                <label>Afiş Görseli URL (veya Dosya)</label>
-                <input type="text" name="image_url" placeholder="https://...">
+                <label for="image_file">Bilgisayardan Afiş Görseli Yükle</label>
+                <input type="file" id="image_file" name="image_file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp">
+            </div>
+
+            <div class="form-group">
+                <label for="image_url">Afiş Görseli URL (Opsiyonel)</label>
+                <input type="text" id="image_url" name="image_url" placeholder="https://...">
             </div>
 
             <button type="submit" class="btn btn-primary">Etkinliği Yayınla</button>

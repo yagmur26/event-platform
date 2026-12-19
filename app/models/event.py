@@ -32,6 +32,15 @@ class Event(db.Model):
     )
 
     @property
+    def image_url(self) -> str:
+        raw = (self.image_filename or "").strip()
+        if not raw or raw == "default_event.jpg":
+            return "/static/images/default-event.jpg"
+        if raw.startswith(("http://", "https://", "/")):
+            return raw
+        return f"/static/{raw.lstrip('/')}"
+
+    @property
     def is_free(self) -> bool:
         return self.price == 0 or self.price is None
 

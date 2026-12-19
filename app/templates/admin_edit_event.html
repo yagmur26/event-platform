@@ -18,7 +18,7 @@
 
     <div class="admin-content">
         <h1>Etkinlik Düzenle: {{ event.title }}</h1>
-        <form action="{{ url_for('admin.edit_event', event_id=event.id) }}" method="POST" class="admin-form">
+        <form action="{{ url_for('admin.edit_event', event_id=event.id) }}" method="POST" enctype="multipart/form-data" class="admin-form">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
             <div class="form-row">
                 <div class="form-group">
@@ -75,8 +75,13 @@
             </div>
 
             <div class="form-group">
-                <label>Afiş Görseli URL</label>
-                <input type="text" name="image_url" value="{{ event.image_url or '' }}">
+                <label for="image_file">Yeni Afiş Görseli Yükle (Opsiyonel)</label>
+                <input type="file" id="image_file" name="image_file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp">
+            </div>
+
+            <div class="form-group">
+                <label for="image_url">Afiş Görseli URL</label>
+                <input type="text" id="image_url" name="image_url" value="{{ event.image_url or '' }}">
             </div>
 
             <div class="form-group">
