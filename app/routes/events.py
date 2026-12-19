@@ -82,9 +82,7 @@ def calendar():
     for event in raw_events:
         title = str(getattr(event, "title", "") or "")
         venue = str(
-            getattr(event, "venue", None)
-            or getattr(event, "location", None)
-            or ""
+            getattr(event, "venue", None) or getattr(event, "location", None) or ""
         )
         if query and query not in title.lower() and query not in venue.lower():
             continue

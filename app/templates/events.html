@@ -5,6 +5,9 @@
 <div class="container section">
     <div class="page-header">
         <h1>Tüm Etkinlikler</h1>
+        {% if current_user.is_authenticated %}
+            <a href="{{ url_for('user.favorites') }}" class="btn btn-outline">Favorilerim</a>
+        {% endif %}
     </div>
 
     <form method="GET" action="{{ url_for('events.list_events') }}" class="filter-bar">
@@ -52,7 +55,7 @@
             </option>
             <option
                 value="price_asc"
-                {% if request.args.get('sort') == 'price_asc' %}selected{% endif %}
+                {% if request.args.get('price_asc') == 'price_asc' %}selected{% endif %}
             >
                 Fiyat (Artan)
             </option>

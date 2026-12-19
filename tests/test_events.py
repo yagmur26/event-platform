@@ -126,9 +126,9 @@ def test_search_by_category_name_from_showcase_card(app, client, sample_event):
 
 
 def test_event_calendar_route_and_date_filter(client):
-    res= client.get("/events/calendar")
+    res = client.get("/events/calendar")
     assert res.status_code == 200
     assert b"Etkinlik Takvimi" in res.data
 
-    filtered= client.get("/events/calendar?start=2026-01-01&end=2026-01-07")
+    filtered = client.get("/events/calendar?start=2026-01-01&end=2026-01-07")
     assert filtered.status_code == 200

@@ -10,10 +10,12 @@ from config import TestConfig
 
 @pytest.fixture
 def app():
-    app = create_app(TestConfig)
-    with app.app_context():
+    flask_app = create_app(TestConfig)
+    flask_app.config.update(TESTING=True)
+
+    with flask_app.app_context():
         db.create_all()
-        yield app
+        yield flask_app
         db.session.remove()
         db.drop_all()
 
@@ -25,7 +27,12 @@ def client(app):
 
 @pytest.fixture
 def sample_user(app):
-    user = User(full_name="Test Kullanıcı", email="user@example.com", role="user")
+    user = User(
+        full_name="Test Kullanıcı",
+        email="user@example.com",
+        role="user",
+        is_active=True,
+    )
     user.set_password("Test1234!")
     db.session.add(user)
     db.session.commit()
@@ -34,18 +41,21 @@ def sample_user(app):
 
 @pytest.fixture
 def admin_user(app):
-    admin = User(full_name="Sistem Yöneticisi", email="admin@example.com", role="admin")
-    admin.set_password("Admin1234!")
-    db.session.add(admin)
+    user = User(
+        full_name="Admin Kullanıcı",
+        email="admin@example.com",
+        role="admin",
+        is_active=True,
+    )
+    user.set_password("Admin1234!")
+    db.session.add(user)
     db.session.commit()
-    return admin
+    return user
 
 
 @pytest.fixture
 def sample_category(app):
-    category = Category(
-        name="Yazılım ve Teknoloji", description="Teknik seminer ve atölyeler"
-    )
+    category = Category(name="Genel", description="Genel etkinlik kategorisi")
     db.session.add(category)
     db.session.commit()
     return category
@@ -54,14 +64,15 @@ def sample_category(app):
 @pytest.fixture
 def sample_event(app, sample_category):
     event = Event(
-        title="Flask ile Yazılım Testi Atölyesi",
-        description="Pytest ve branch coverage uygulamalı eğitimi.",
-        event_date=datetime.now(UTC).replace(tzinfo=None) + timedelta(days=7),
-        location="Mühendislik Fakültesi Konferans Salonu",
-        capacity=50,
-        price=0.0,
+        title="Örnek Etkinlik",
+        description="Örnek etkinlik açıklaması",
+        location="Antalya",
+        event_date=datetime.now(UTC) + timedelta(days=7),
+        capacity=100,
+        price=150.0,
+        seating_type="seated",
         is_published=True,
-        is_featured=True,
+        is_featured=False,
         category_id=sample_category.id,
     )
     db.session.add(event)

@@ -1,6 +1,9 @@
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
+from app.extensions import db
+from app.models.event import Event
+from app.models.favorite import Favorite
 from app.services.registration_service import (
     bilet_kodu_olusturma,
     bilet_qr_url_al,
@@ -44,3 +47,36 @@ def bilet_iptali(registration_id: int):
     success, message = kayit_iptali(registration_id, current_user.id)
     flash(message, "success" if success else "danger")
     return redirect(url_for("user.dashboard"))
+
+
+@user_bp.route("/favoriler")
+@login_required
+def favorites():
+    kayitlar = (
+        Favorite.query.filter_by(user_id=current_user.id)
+        .order_by(Favorite.created_at.desc())
+        .all()
+    )
+    events = [item.event for item in kayitlar]
+    favorite_ids = {item.event_id for item in kayitlar}
+    return render_template("favorites.html", events=events, favorite_ids=favorite_ids)
+
+
+@user_bp.route("/favori/<int:event_id>", methods=["POST"])
+@login_required
+def toggle_favorite(event_id: int):
+    Event.query.get_or_404(event_id)
+    mevcut = Favorite.query.filter_by(
+        user_id=current_user.id, event_id=event_id
+    ).first()
+
+    if mevcut:
+        db.session.delete(mevcut)
+        db.session.commit()
+        flash("Etkinlik favorilerden çıkarıldı.", "info")
+    else:
+        db.session.add(Favorite(user_id=current_user.id, event_id=event_id))
+        db.session.commit()
+        flash("Etkinlik favorilere eklendi.", "success")
+
+    return redirect(request.referrer or url_for("user.favorites"))
