@@ -1,0 +1,143 @@
+.payment-section {
+    padding: 2.5rem 0 4rem;
+}
+
+.payment-header {
+    margin-bottom: 1.75rem;
+}
+
+.back-link {
+    display: inline-block;
+    margin-bottom: 0.5rem;
+    color: #e11d48;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.payment-grid {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 2rem;
+    align-items: start;
+}
+
+.payment-form-card,
+.payment-summary-card {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    padding: 1.75rem;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+}
+
+.card-preview {
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 60%, #e11d48 140%);
+    color: #ffffff;
+    border-radius: 14px;
+    padding: 1.4rem;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+}
+
+.card-preview-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.4rem;
+}
+
+.card-chip {
+    width: 38px;
+    height: 26px;
+    border-radius: 6px;
+    background: linear-gradient(135deg, #fde68a, #f59e0b);
+    display: inline-block;
+}
+
+.card-brand {
+    font-size: 0.78rem;
+    letter-spacing: 1.5px;
+    font-weight: 700;
+    opacity: 0.9;
+}
+
+.card-preview-number {
+    font-family: monospace;
+    font-size: 1.3rem;
+    letter-spacing: 2px;
+    margin-bottom: 1.3rem;
+}
+
+.card-preview-bottom {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.85rem;
+}
+
+.card-preview-bottom small {
+    display: block;
+    font-size: 0.65rem;
+    opacity: 0.7;
+    margin-bottom: 0.2rem;
+}
+
+.payment-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 0.9rem;
+}
+
+.payment-submit {
+    margin-top: 1rem;
+    padding: 0.85rem;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.free-event-notice {
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    color: #065f46;
+    padding: 0.9rem 1rem;
+    border-radius: 8px;
+    margin-bottom: 1rem;
+}
+
+.summary-event {
+    border-bottom: 1px solid #e5e7eb;
+    padding-bottom: 1rem;
+    margin-bottom: 1rem;
+}
+
+.summary-event h4 {
+    margin: 0 0 0.6rem;
+    color: #0f172a;
+}
+
+.summary-event p {
+    margin: 0.35rem 0;
+    color: #475569;
+    font-size: 0.95rem;
+}
+
+.summary-line {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.65rem;
+    color: #475569;
+}
+
+.summary-line.total {
+    border-top: 2px solid #e5e7eb;
+    padding-top: 0.85rem;
+    margin-top: 0.85rem;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+@media (max-width: 768px) {
+    .payment-grid {
+        grid-template-columns: 1fr;
+    }
+}

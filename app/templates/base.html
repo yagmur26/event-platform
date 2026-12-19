@@ -7,17 +7,77 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/user.css') }}">
+    <style>
+        .nav-fav-link,
+        .nav-profile-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 34px;
+            height: 34px;
+            border-radius: 999px;
+            color: #374151;
+            text-decoration: none;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+        .nav-fav-link:hover,
+        .nav-fav-link.active {
+            color: #e11d48;
+            background-color: #fff1f2;
+        }
+        .nav-profile-link:hover,
+        .nav-profile-link.active {
+            color: #1d4ed8;
+            background-color: #eff6ff;
+        }
+        .nav-fav-link svg,
+        .nav-profile-link svg {
+            width: 18px;
+            height: 18px;
+            fill: currentColor;
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
 </head>
 <body>
     <nav class="navbar">
         <div class="container nav-container">
-            <a href="{{ url_for('main.index') }}" class="brand">🎟️ Etkinlik<strong>Bilet</strong></a>
-            <button class="nav-toggle" id="navToggle" aria-label="Menüyü Aç">☰</button>
+            <div class="nav-left">
+                <button type="button" class="drawer-toggle" id="drawerToggle" aria-label="Menüyü Aç" aria-controls="sideDrawer" aria-expanded="false">☰</button>
+                <a href="{{ url_for('main.index') }}" class="brand">🎟️ Etkinlik<strong>Bilet</strong></a>
+            </div>
+            <button type="button" class="nav-toggle" id="navToggle" aria-label="Gezinmeyi Aç">⋯</button>
             <ul class="nav-links" id="navLinks">
                 <li><a href="{{ url_for('main.index') }}">Ana Sayfa</a></li>
                 <li><a href="{{ url_for('events.list_events') }}">Etkinlikler</a></li>
+                <li><a href="{{ url_for('events.calendar') }}">Etkinlik Takvimi</a></li>
+
                 {% if current_user.is_authenticated %}
                     <li><a href="{{ url_for('user.dashboard') }}">Biletlerim</a></li>
+                    <li class="nav-fav-item">
+                        <a
+                            href="/user/favoriler"
+                            class="nav-fav-link {% if request.path.startswith('/user/favoriler') %}active{% endif %}"
+                            aria-label="Favorilerim"
+                            title="Favorilerim"
+                        >
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                            </svg>
+                        </a>
+                    </li>
+                    <li class="nav-profile-item">
+                        <a
+                            href="{{ url_for('user.profil') }}"
+                            class="nav-profile-link {% if request.path.startswith('/user/profil') %}active{% endif %}"
+                            aria-label="Profilim"
+                            title="Profilim"
+                        >
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2c-3.33 0-10 1.67-10 5v2h20v-2c0-3.33-6.67-5-10-5z"/>
+                            </svg>
+                        </a>
+                    </li>
                     {% if current_user.is_admin %}
                         <li><a href="{{ url_for('admin.dashboard') }}">Yönetim</a></li>
                     {% endif %}
@@ -29,6 +89,93 @@
             </ul>
         </div>
     </nav>
+
+    <!-- Sol Açılır Menü (Drawer) -->
+    <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+    <aside class="side-drawer" id="sideDrawer" aria-label="Menü" aria-hidden="true">
+        <div class="drawer-header">
+            <span class="drawer-title" data-i18n="menuTitle">Menü</span>
+            <button type="button" class="drawer-close" id="drawerClose" aria-label="Menüyü Kapat">×</button>
+        </div>
+
+        <nav class="drawer-nav">
+            <button type="button" class="drawer-link" data-modal="faq">
+                <span data-i18n="faq">Sıkça Sorulan Sorular</span>
+            </button>
+            <button type="button" class="drawer-link" data-modal="support">
+                <span data-i18n="support">Destek</span>
+            </button>
+            <button type="button" class="drawer-link" data-modal="contact">
+                <span data-i18n="contact">İletişim</span>
+            </button>
+            <button type="button" class="drawer-link" data-modal="about">
+                <span data-i18n="about">Hakkımızda</span>
+            </button>
+            <button type="button" class="drawer-link" data-modal="blog">
+                <span data-i18n="blog">Blog</span>
+            </button>
+
+            <div class="drawer-group">
+                <button type="button" class="drawer-link drawer-accordion-btn" id="policiesToggle" aria-expanded="false">
+                    <span data-i18n="policies">Sözleşmeler ve Politikalar</span>
+                    <span class="chevron" aria-hidden="true">⌄</span>
+                </button>
+                <div class="drawer-accordion-panel" id="policiesPanel" hidden>
+                    <button type="button" class="drawer-sublink" data-modal="terms" data-i18n="terms">Kullanıcı Sözleşmesi</button>
+                    <button type="button" class="drawer-sublink" data-modal="privacy" data-i18n="privacy">Gizlilik Politikası</button>
+                    <button type="button" class="drawer-sublink" data-modal="refund" data-i18n="refund">İptal ve İade Koşulları</button>
+                </div>
+            </div>
+        </nav>
+
+        <div class="drawer-footer">
+            <div class="drawer-lang-row">
+                <label for="langSelect" class="lang-label">
+                    <span aria-hidden="true">🌐</span>
+                    <span data-i18n="language">Dil</span>
+                </label>
+                <select id="langSelect" class="lang-select" aria-label="Dil Seçimi">
+                    <option value="tr">Türkçe</option>
+                    <option value="en">English</option>
+                </select>
+            </div>
+
+            <div class="drawer-socials" aria-label="Sosyal Medya">
+                <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" aria-label="Facebook">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5z"/></svg>
+                </a>
+                <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2m-.2 2A3.6 3.6 0 0 0 4 7.6v8.8C4 18.39 5.61 20 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6C20 5.61 18.39 4 16.4 4H7.6m9.65 1.5a1.25 1.25 0 0 1 1.25 1.25A1.25 1.25 0 0 1 17.25 8 1.25 1.25 0 0 1 16 6.75a1.25 1.25 0 0 1 1.25-1.25M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/></svg>
+                </a>
+                <a href="https://youtube.com" target="_blank" rel="noopener noreferrer" aria-label="YouTube">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.5 6.2a3.02 3.02 0 0 0-2.12-2.14C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.38.56A3.02 3.02 0 0 0 .5 6.2 31.6 31.6 0 0 0 0 12a31.6 31.6 0 0 0 .5 5.8 3.02 3.02 0 0 0 2.12 2.14c1.88.56 9.38.56 9.38.56s7.5 0 9.38-.56a3.02 3.02 0 0 0 2.12-2.14A31.6 31.6 0 0 0 24 12a31.6 31.6 0 0 0-.5-5.8zM9.75 15.5v-7l6.25 3.5-6.25 3.5z"/></svg>
+                </a>
+                <a href="https://x.com" target="_blank" rel="noopener noreferrer" aria-label="X">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                </a>
+                <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg>
+                </a>
+                <a href="https://tiktok.com" target="_blank" rel="noopener noreferrer" aria-label="TikTok">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/></svg>
+                </a>
+                <a href="https://open.spotify.com" target="_blank" rel="noopener noreferrer" aria-label="Spotify">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm4.59 14.42a.62.62 0 0 1-.86.2c-2.36-1.44-5.32-1.76-8.82-.96a.62.62 0 1 1-.28-1.22c3.82-.87 7.1-.5 9.75 1.12a.62.62 0 0 1 .21.86zm1.22-2.72a.78.78 0 0 1-1.07.25c-2.7-1.66-6.82-2.14-10.02-1.17a.78.78 0 1 1-.45-1.5c3.65-1.1 8.19-.57 11.29 1.34a.78.78 0 0 1 .25 1.08zm.1-2.83c-3.24-1.92-8.58-2.1-11.68-1.16a.93.93 0 1 1-.54-1.78c3.56-1.08 9.46-.87 13.19 1.34a.93.93 0 1 1-.97 1.6z"/></svg>
+                </a>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Ortada Açılan Bilgi / Form Modalı -->
+    <div class="modal-backdrop" id="infoModalBackdrop" hidden>
+        <div class="info-modal" role="dialog" aria-modal="true" aria-labelledby="infoModalTitle">
+            <div class="info-modal-header">
+                <h2 id="infoModalTitle"></h2>
+                <button type="button" class="modal-close" id="infoModalClose" aria-label="Kapat">×</button>
+            </div>
+            <div class="info-modal-body" id="infoModalBody"></div>
+        </div>
+    </div>
 
     <main class="main-content">
         <div class="container flash-container">
@@ -64,9 +211,294 @@
     </footer>
 
     <script>
-        document.getElementById('navToggle')?.addEventListener('click', function () {
-            document.getElementById('navLinks')?.classList.toggle('open');
-        });
+        (function () {
+            const navToggle = document.getElementById('navToggle');
+            const navLinks = document.getElementById('navLinks');
+            navToggle?.addEventListener('click', function () {
+                navLinks?.classList.toggle('open');
+            });
+
+            const drawerToggle = document.getElementById('drawerToggle');
+            const drawerClose = document.getElementById('drawerClose');
+            const drawerBackdrop = document.getElementById('drawerBackdrop');
+            const sideDrawer = document.getElementById('sideDrawer');
+            const policiesToggle = document.getElementById('policiesToggle');
+            const policiesPanel = document.getElementById('policiesPanel');
+            const langSelect = document.getElementById('langSelect');
+
+            const modalBackdrop = document.getElementById('infoModalBackdrop');
+            const modalTitle = document.getElementById('infoModalTitle');
+            const modalBody = document.getElementById('infoModalBody');
+            const modalClose = document.getElementById('infoModalClose');
+
+            const i18n = {
+                tr: {
+                    menuTitle: 'Menü',
+                    faq: 'Sıkça Sorulan Sorular',
+                    support: 'Destek',
+                    contact: 'İletişim',
+                    about: 'Hakkımızda',
+                    blog: 'Blog',
+                    policies: 'Sözleşmeler ve Politikalar',
+                    terms: 'Kullanıcı Sözleşmesi',
+                    privacy: 'Gizlilik Politikası',
+                    refund: 'İptal ve İade Koşulları',
+                    language: 'Dil',
+                },
+                en: {
+                    menuTitle: 'Menu',
+                    faq: 'FAQ',
+                    support: 'Support',
+                    contact: 'Contact',
+                    about: 'About Us',
+                    blog: 'Blog',
+                    policies: 'Terms & Policies',
+                    terms: 'Terms of Service',
+                    privacy: 'Privacy Policy',
+                    refund: 'Cancellation & Refund',
+                    language: 'Language',
+                },
+            };
+
+            function getLang() {
+                try {
+                    return localStorage.getItem('eb_lang') === 'en' ? 'en' : 'tr';
+                } catch (_) {
+                    return 'tr';
+                }
+            }
+
+            function applyLang(lang) {
+                document.documentElement.lang = lang;
+                if (langSelect) langSelect.value = lang;
+                document.querySelectorAll('[data-i18n]').forEach((el) => {
+                    const key = el.getAttribute('data-i18n');
+                    if (i18n[lang] && i18n[lang][key]) {
+                        el.textContent = i18n[lang][key];
+                    }
+                });
+            }
+
+            function closeDrawer(immediate = false) {
+                if (!sideDrawer || !drawerBackdrop) return;
+                drawerBackdrop.classList.remove('open');
+                sideDrawer.classList.remove('open');
+                sideDrawer.setAttribute('aria-hidden', 'true');
+                drawerToggle?.setAttribute('aria-expanded', 'false');
+                if (immediate) {
+                    drawerBackdrop.hidden = true;
+                    return;
+                }
+                setTimeout(() => {
+                    if (!sideDrawer.classList.contains('open')) {
+                        drawerBackdrop.hidden = true;
+                    }
+                }, 200);
+            }
+
+            function openDrawer() {
+                if (!sideDrawer || !drawerBackdrop) return;
+                closeModal(true);
+                drawerBackdrop.hidden = false;
+                sideDrawer.setAttribute('aria-hidden', 'false');
+                drawerToggle?.setAttribute('aria-expanded', 'true');
+                requestAnimationFrame(() => {
+                    drawerBackdrop.classList.add('open');
+                    sideDrawer.classList.add('open');
+                });
+            }
+
+            function renderModalContent(type) {
+                const lang = getLang();
+                if (type === 'faq') {
+                    modalTitle.textContent = i18n[lang].faq;
+                    modalBody.innerHTML = `
+                        <div class="modal-faq-list">
+                            <details open>
+                                <summary>Biletimi QR kod ile nasıl kullanırım?</summary>
+                                <p>Ödeme tamamlandıktan sonra <strong>Biletlerim</strong> ekranında biletinize ait QR kod oluşturulur; etkinlik girişinde okutabilirsiniz.</p>
+                            </details>
+                            <details>
+                                <summary>Koltuk ve ayakta düzen farkı nedir?</summary>
+                                <p>Etkinlik detayında oturma planı tanımlıysa bölge/koltuk seçimi yapılır; ayakta düzende kapasite bazlı bilet verilir.</p>
+                            </details>
+                            <details>
+                                <summary>Ödeme sırasında hata alırsam ne yapmalıyım?</summary>
+                                <p>Kart numarası, son kullanma tarihi ve CVV bilgilerini kontrol edin; sorun sürerse Destek formundan talep açın.</p>
+                            </details>
+                        </div>
+                    `;
+                    return;
+                }
+
+                if (type === 'support') {
+                    modalTitle.textContent = i18n[lang].support;
+                    modalBody.innerHTML = `
+                        <p class="modal-lead">Bilet, oturma planı veya ödeme talebiniz için kısa bir destek kaydı bırakın.</p>
+                        <form class="modal-form" id="supportForm">
+                            <label>Ad Soyad
+                                <input type="text" name="name" required placeholder="Adınız Soyadınız">
+                            </label>
+                            <label>Bilet Kodu (Opsiyonel)
+                                <input type="text" name="ticket" placeholder="Örn: ETK-001-00001">
+                            </label>
+                            <label>Konu
+                                <select name="topic">
+                                    <option value="payment">Ödeme / Kart Kontrolü</option>
+                                    <option value="seat">Koltuk / Düzen Değişikliği</option>
+                                    <option value="qr">QR Bilet Görüntüleme</option>
+                                </select>
+                            </label>
+                            <label>Açıklama
+                                <textarea name="message" rows="4" required placeholder="Yaşadığınız durumu kısaca yazın..."></textarea>
+                            </label>
+                            <button type="submit" class="btn btn-primary">Destek Talebi Gönder</button>
+                            <div class="modal-feedback" id="supportFeedback" hidden></div>
+                        </form>
+                    `;
+                    bindDemoForm('supportForm', 'supportFeedback', 'Destek talebiniz alındı. Kısa sürede dönüş yapılacaktır.');
+                    return;
+                }
+
+                if (type === 'contact') {
+                    modalTitle.textContent = i18n[lang].contact;
+                    modalBody.innerHTML = `
+                        <p class="modal-lead">İş birliği, mekan başvurusu veya genel sorularınız için bize ulaşın.</p>
+                        <form class="modal-form" id="contactForm">
+                            <label>E-posta
+                                <input type="email" name="email" required placeholder="ornek@alanadi.com">
+                            </label>
+                            <label>Mesajınız
+                                <textarea name="message" rows="4" required placeholder="Mesajınızı yazın..."></textarea>
+                            </label>
+                            <button type="submit" class="btn btn-primary">Mesaj Gönder</button>
+                            <div class="modal-feedback" id="contactFeedback" hidden></div>
+                        </form>
+                    `;
+                    bindDemoForm('contactForm', 'contactFeedback', 'Mesajınız iletildi. Teşekkür ederiz.');
+                    return;
+                }
+
+                if (type === 'about') {
+                    modalTitle.textContent = i18n[lang].about;
+                    modalBody.innerHTML = `
+                        <p><strong>EtkinlikBilet</strong>, konser, tiyatro ve sahne sanatları organizasyonları için hızlı bilet alma, oturma planı seçimi ve QR bilet doğrulama deneyimi sunar.</p>
+                    `;
+                    return;
+                }
+
+                if (type === 'blog') {
+                    modalTitle.textContent = i18n[lang].blog;
+                    modalBody.innerHTML = `
+                        <div class="modal-blog-list">
+                            <article class="modal-blog-item">
+                                <h3>Sahne Akustiği ve Koltuk Seçimi Rehberi</h3>
+                                <p>Salon düzenine göre görüş açısı ve ses dengesini nasıl seçebileceğinize dair kısa ipuçları.</p>
+                            </article>
+                            <article class="modal-blog-item">
+                                <h3>Dijital QR Biletlerle Hızlı Giriş</h3>
+                                <p>Etkinlik günü gişe sırası beklemeden telefonunuzdaki bilet koduyla nasıl geçeceğinizi öğrenin.</p>
+                            </article>
+                        </div>
+                    `;
+                    return;
+                }
+
+                const policyMap = {
+                    terms: {
+                        title: i18n[lang].terms,
+                        text: 'Platform üzerinden alınan biletler ilgili etkinliğin kurallarına tabidir; sahte veya yetkisiz satış girişimleri iptal edilir.',
+                    },
+                    privacy: {
+                        title: i18n[lang].privacy,
+                        text: 'Katılımcı bilgileri yalnızca rezervasyon, bilet doğrulama ve güvenlik süreçleri kapsamında işlenir.',
+                    },
+                    refund: {
+                        title: i18n[lang].refund,
+                        text: 'İptal ve iade talepleri etkinlik organizatörünün belirlediği süre ve koşullara göre değerlendirilir.',
+                    },
+                };
+                const item = policyMap[type] || policyMap.terms;
+                modalTitle.textContent = item.title;
+                modalBody.innerHTML = `<p>${item.text}</p>`;
+            }
+
+            function bindDemoForm(formId, feedbackId, successText) {
+                const form = document.getElementById(formId);
+                const feedback = document.getElementById(feedbackId);
+                form?.addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    if (!feedback) return;
+                    feedback.hidden = false;
+                    feedback.textContent = successText;
+                    form.reset();
+                });
+            }
+
+            function closeModal(immediate = false) {
+                if (!modalBackdrop) return;
+                modalBackdrop.classList.remove('open');
+                if (immediate) {
+                    modalBackdrop.hidden = true;
+                    return;
+                }
+                setTimeout(() => {
+                    if (!modalBackdrop.classList.contains('open')) {
+                        modalBackdrop.hidden = true;
+                    }
+                }, 160);
+            }
+
+            function openModal(type) {
+                if (!modalBackdrop || !modalTitle || !modalBody) return;
+                closeDrawer(true);
+                renderModalContent(type);
+                modalBackdrop.hidden = false;
+                requestAnimationFrame(() => modalBackdrop.classList.add('open'));
+            }
+
+            window.ebOpenModal = openModal;
+
+            closeDrawer(true);
+            closeModal(true);
+
+            drawerToggle?.addEventListener('click', openDrawer);
+            drawerClose?.addEventListener('click', function () { closeDrawer(false); });
+            drawerBackdrop?.addEventListener('click', function () { closeDrawer(false); });
+
+            policiesToggle?.addEventListener('click', function () {
+                const expanded = policiesToggle.getAttribute('aria-expanded') === 'true';
+                policiesToggle.setAttribute('aria-expanded', String(!expanded));
+                if (policiesPanel) policiesPanel.hidden = expanded;
+            });
+
+            document.querySelectorAll('[data-modal]').forEach((btn) => {
+                btn.addEventListener('click', function () {
+                    const type = btn.getAttribute('data-modal');
+                    if (type) openModal(type);
+                });
+            });
+
+            modalClose?.addEventListener('click', function () { closeModal(false); });
+            modalBackdrop?.addEventListener('click', function (e) {
+                if (e.target === modalBackdrop) closeModal(false);
+            });
+
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') {
+                    closeModal(true);
+                    closeDrawer(true);
+                }
+            });
+
+            langSelect?.addEventListener('change', function () {
+                try { localStorage.setItem('eb_lang', langSelect.value); } catch (_) {}
+                applyLang(langSelect.value);
+            });
+
+            applyLang(getLang());
+        })();
     </script>
+    {% block extra_js %}{% endblock %}
 </body>
 </html>

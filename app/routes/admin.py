@@ -1,7 +1,18 @@
+import uuid
 from datetime import datetime
+from pathlib import Path
 
-from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask import (
+    Blueprint,
+    current_app,
+    flash,
+    redirect,
+    render_template,
+    request,
+    url_for,
+)
 from flask_login import current_user
+from werkzeug.utils import secure_filename
 
 from app.extensions import db
 from app.models.category import Category
@@ -11,6 +22,32 @@ from app.models.user import User
 from app.utils.decorators import admin_required
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
+
+VALID_SEATING_TYPES = {"seated", "standing"}
+ALLOWED_IMAGE_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
+
+
+def _parse_seating_type(raw_value: str | None) -> str:
+    value = (raw_value or "seated").strip().lower()
+    return value if value in VALID_SEATING_TYPES else "seated"
+
+
+def _save_uploaded_poster(file_storage) -> str | None:
+    """Bilgisayardan seçilen görseli güvenli adla static/uploads/events altına kaydeder."""
+    if not file_storage or not file_storage.filename:
+        return None
+
+    safe_name = secure_filename(file_storage.filename)
+    ext = Path(safe_name).suffix.lower().lstrip(".")
+    if ext not in ALLOWED_IMAGE_EXTENSIONS:
+        raise ValueError("Yalnızca PNG, JPG, JPEG veya WEBP görselleri yüklenebilir.")
+
+    upload_dir = Path(current_app.root_path) / "static" / "uploads" / "events"
+    upload_dir.mkdir(parents=True, exist_ok=True)
+
+    filename = f"{uuid.uuid4().hex}.{ext}"
+    file_storage.save(upload_dir / filename)
+    return f"uploads/events/{filename}"
 
 
 @admin_bp.route("/")
@@ -24,7 +61,9 @@ def dashboard():
         "total_registrations": Registration.query.filter_by(status="confirmed").count(),
     }
     recent_events = Event.query.order_by(Event.id.desc()).limit(5).all()
-    return render_template("admin_dashboard.html", stats=stats, recent_events=recent_events)
+    return render_template(
+        "admin_dashboard.html", stats=stats, recent_events=recent_events
+    )
 
 
 @admin_bp.route("/events", methods=["GET", "POST"])
@@ -37,13 +76,23 @@ def events():
         date_str = request.form.get("date", "").strip()
         description = request.form.get("description", "").strip()
         image_url = request.form.get("image_url", "").strip()
+        image_file = request.files.get("image_file")
         price = request.form.get("price", type=float) or 0.0
         capacity = request.form.get("capacity", type=int) or 100
         category_id = request.form.get("category_id", type=int)
+        seating_type = _parse_seating_type(request.form.get("seating_type"))
 
         if not title or not location or not date_str:
             flash("Başlık, mekan ve tarih alanları zorunludur.", "danger")
             return redirect(url_for("admin.events"))
+
+        try:
+            uploaded_path = _save_uploaded_poster(image_file)
+        except ValueError as exc:
+            flash(str(exc), "danger")
+            return redirect(url_for("admin.events"))
+
+        resolved_image = uploaded_path or image_url or "default_event.jpg"
 
         new_event = Event(
             title=title,
@@ -53,7 +102,8 @@ def events():
             price=price,
             capacity=capacity,
             category_id=category_id,
-            image_filename=image_url or "default_event.jpg",
+            seating_type=seating_type,
+            image_filename=resolved_image,
             is_published=True,
         )
         db.session.add(new_event)
@@ -63,7 +113,9 @@ def events():
 
     all_events = Event.query.order_by(Event.event_date.desc()).all()
     all_categories = Category.query.order_by(Category.name.asc()).all()
-    return render_template("admin_events.html", events=all_events, categories=all_categories)
+    return render_template(
+        "admin_events.html", events=all_events, categories=all_categories
+    )
 
 
 @admin_bp.route("/events/edit/<int:event_id>", methods=["GET", "POST"])
@@ -84,16 +136,28 @@ def edit_event(event_id):
             flash("Başlık, mekan ve tarih alanları zorunludur.", "danger")
             return redirect(url_for("admin.edit_event", event_id=event.id))
 
+        image_file = request.files.get("image_file")
+        try:
+            uploaded_path = _save_uploaded_poster(image_file)
+        except ValueError as exc:
+            flash(str(exc), "danger")
+            return redirect(url_for("admin.edit_event", event_id=event.id))
+
         event.title = title
         event.location = location
         event.event_date = datetime.fromisoformat(date_str)
         event.description = request.form.get("description", "").strip()
         image_url = request.form.get("image_url", "").strip()
-        if image_url:
+        if uploaded_path:
+            event.image_filename = uploaded_path
+        elif image_url:
             event.image_filename = image_url
         event.price = request.form.get("price", type=float) or 0.0
         event.capacity = request.form.get("capacity", type=int) or event.capacity
-        event.category_id = request.form.get("category_id", type=int) or event.category_id
+        event.category_id = (
+            request.form.get("category_id", type=int) or event.category_id
+        )
+        event.seating_type = _parse_seating_type(request.form.get("seating_type"))
         event.is_published = bool(request.form.get("is_published"))
 
         db.session.commit()
@@ -101,7 +165,9 @@ def edit_event(event_id):
         return redirect(url_for("admin.events"))
 
     all_categories = Category.query.order_by(Category.name.asc()).all()
-    return render_template("admin_edit_event.html", event=event, categories=all_categories)
+    return render_template(
+        "admin_edit_event.html", event=event, categories=all_categories
+    )
 
 
 @admin_bp.route("/events/toggle-publish/<int:event_id>", methods=["POST"])

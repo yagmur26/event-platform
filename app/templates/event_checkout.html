@@ -1,0 +1,763 @@
+{% extends "base.html" %}
+
+{% block title %}Koltuk ve Bölge Seçimi - {{ event.title }}{% endblock %}
+
+{% block content %}
+<style>
+    .dome-page {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 1.75rem 1rem 3rem;
+    }
+    .dome-card {
+        background: #ffffff;
+        border: 1px solid #e5e7eb;
+        border-radius: 14px;
+        padding: 1.15rem 1.4rem;
+        margin-bottom: 1.25rem;
+        box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
+    }
+    .dome-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        margin-top: 0.5rem;
+        font-size: 0.92rem;
+        color: #374151;
+    }
+    .dome-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1.1rem;
+        font-size: 0.86rem;
+        margin-bottom: 0.85rem;
+        color: #374151;
+    }
+    .dome-legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+    }
+    .dome-legend-dot {
+        width: 13px;
+        height: 13px;
+        border-radius: 50%;
+        display: inline-block;
+    }
+    .dome-legend-dot--vip {
+        background: #e11d48;
+        border: 1.5px solid #9f1239;
+    }
+    .dome-legend-dot--std {
+        background: #ef4444;
+        border: 1.5px solid #b91c1c;
+    }
+    .dome-legend-dot--back {
+        background: #dc2626;
+        border: 1.5px solid #991b1b;
+    }
+    .dome-legend-dot--selected {
+        background: #059669;
+        border: 1.5px solid #047857;
+    }
+    .dome-legend-dot--occupied {
+        background: #2563eb;
+        border: 1.5px solid #1d4ed8;
+    }
+
+    .arena-canvas {
+        background: #f5f5f5;
+        border: 1px solid #e2e8f0;
+        border-radius: 20px;
+        padding: 0 1.25rem 2.35rem;
+        margin-bottom: 1.4rem;
+        overflow-x: auto;
+    }
+
+    /* Ayakta düzen için sahne ve blok formu */
+    .stage-diagram {
+        max-width: 1020px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.55rem;
+        min-width: 780px;
+    }
+    .stage-dome-black {
+        width: 340px;
+        padding: 1.35rem 1.5rem 1.45rem;
+        background: #0b0b0c;
+        color: #ffffff;
+        font-weight: 800;
+        font-size: 1.1rem;
+        letter-spacing: 2px;
+        text-align: center;
+        border-radius: 0 0 170px 170px;
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+        margin-bottom: 0.85rem;
+    }
+    .vip-strip-wrap {
+        width: 440px;
+        max-width: 100%;
+    }
+    .upper-blocks-row {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1.35fr 1fr 1fr 1.35fr;
+        gap: 0.45rem;
+        align-items: stretch;
+    }
+    .lower-blocks-row {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1.5fr 1fr 1.25fr 1.35fr;
+        gap: 0.45rem;
+        align-items: stretch;
+    }
+
+    .ref-block {
+        position: relative;
+        min-width: 0;
+        overflow: hidden;
+        background: #ef4444;
+        color: #ffffff;
+        padding: 0.75rem 0.85rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        gap: 0.25rem;
+        cursor: pointer;
+        user-select: none;
+        transition: transform 0.14s ease, filter 0.14s ease, background-color 0.14s ease;
+    }
+    .ref-block--vip {
+        background: #e11d48;
+        min-height: 44px;
+        padding: 0.45rem 1.1rem;
+        border-radius: 6px;
+        flex-direction: row;
+        justify-content: space-between;
+        font-size: 0.88rem;
+    }
+    .ref-block--upper {
+        background: #ef4444;
+        min-height: 112px;
+        border-radius: 2px;
+    }
+    .ref-block--b1 {
+        clip-path: polygon(32% 0%, 100% 0%, 100% 100%, 0% 100%);
+        padding-left: 3.1rem;
+        padding-right: 0.7rem;
+    }
+    .ref-block--a1 {
+        clip-path: polygon(0% 0%, 68% 0%, 100% 100%, 0% 100%);
+        padding-left: 0.7rem;
+        padding-right: 3.1rem;
+    }
+    .ref-block--lower {
+        background: #dc2626;
+        min-height: 142px;
+        border-radius: 2px;
+    }
+    .ref-block--f {
+        clip-path: polygon(26% 0%, 100% 0%, 100% 100%, 26% 100%, 0% 50%);
+        padding-left: 3.4rem;
+        padding-right: 0.75rem;
+    }
+    .ref-block--c {
+        clip-path: polygon(0% 0%, 74% 0%, 100% 50%, 74% 100%, 0% 100%);
+        padding-left: 0.75rem;
+        padding-right: 3.4rem;
+    }
+    .ref-block:hover {
+        filter: brightness(1.07);
+        transform: translateY(-2px);
+    }
+    .ref-block input[type="checkbox"] {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+    }
+    .ref-block.is-selected {
+        background: #059669;
+        box-shadow: inset 0 0 0 2px #ecfdf5;
+        z-index: 3;
+    }
+    .ref-block.is-soldout {
+        background: #94a3b8;
+        opacity: 0.85;
+        cursor: not-allowed;
+    }
+    .ref-block-title {
+        font-weight: 800;
+        font-size: 0.92rem;
+        letter-spacing: 0.4px;
+        white-space: nowrap;
+    }
+    .ref-block-meta {
+        font-size: 0.76rem;
+        line-height: 1.28;
+        opacity: 0.96;
+        white-space: nowrap;
+    }
+
+    /* Oturmalı mod için amfi/yay blok ve koltuk planı */
+    .amphi-stage-wrap {
+        max-width: 1040px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1.15rem;
+        min-width: 760px;
+    }
+    .amphi-ring {
+        width: 100%;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        padding: 0.95rem 1.1rem 1.25rem;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    }
+    .amphi-ring--a {
+        max-width: 780px;
+        border-radius: 18px 18px 90px 90px;
+        border-top: 3px solid #e11d48;
+    }
+    .amphi-ring--b {
+        max-width: 920px;
+        border-radius: 18px 18px 125px 125px;
+        border-top: 3px solid #ef4444;
+    }
+    .amphi-ring--c {
+        max-width: 1040px;
+        border-radius: 18px 18px 160px 160px;
+        border-top: 3px solid #dc2626;
+    }
+    .amphi-ring-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: #1e293b;
+        padding: 0.15rem 0.5rem 0.7rem;
+        border-bottom: 1px dashed #e2e8f0;
+        margin-bottom: 0.75rem;
+    }
+    .amphi-sectors-grid {
+        display: grid;
+        gap: 0.65rem;
+    }
+    .amphi-sectors-grid--a {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .amphi-sectors-grid--b {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .amphi-sectors-grid--c {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .amphi-sector-card {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 0.55rem 0.6rem 0.75rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.35rem;
+        min-width: 0;
+    }
+    .amphi-sector-label {
+        font-size: 0.76rem;
+        font-weight: 800;
+        color: #334155;
+        letter-spacing: 0.4px;
+    }
+    .dome-dot-row {
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+        gap: 4px;
+        min-width: max-content;
+        padding: 2px 8px 8px;
+    }
+    .seat-dot {
+        position: relative;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        border: 1.5px solid #b91c1c;
+        background: #ef4444;
+        cursor: pointer;
+        flex-shrink: 0;
+        transition: transform 0.12s ease, background-color 0.12s ease, border-color 0.12s ease;
+        user-select: none;
+    }
+    .seat-dot.tier-vip {
+        border-color: #9f1239;
+        background: #e11d48;
+    }
+    .seat-dot.tier-back {
+        border-color: #991b1b;
+        background: #dc2626;
+    }
+    .seat-dot:hover {
+        z-index: 5;
+        filter: brightness(1.08);
+    }
+    .seat-dot input[type="checkbox"] {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+    }
+    .seat-dot.is-selected {
+        background: #059669;
+        border-color: #047857;
+        box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.28);
+        z-index: 6;
+    }
+    .seat-dot.is-occupied {
+        background: #2563eb;
+        border-color: #1d4ed8;
+        cursor: not-allowed;
+        opacity: 0.85;
+    }
+
+    .attendee-row {
+        margin-bottom: 0.65rem;
+    }
+    .attendee-row input {
+        margin-left: 0.5rem;
+        padding: 0.4rem 0.65rem;
+        border: 1px solid #d1d5db;
+        border-radius: 8px;
+        min-width: 240px;
+    }
+    .ticket-select {
+        margin-left: 0.5rem;
+        padding: 0.4rem 0.75rem;
+        border-radius: 8px;
+        border: 1px solid #d1d5db;
+    }
+    .soldout-banner {
+        padding: 1rem;
+        border: 1px solid #f59e0b;
+        background: #fef3c7;
+        border-radius: 10px;
+        margin-bottom: 1rem;
+    }
+    .soldout-text {
+        font-weight: 800;
+        font-size: 0.82rem;
+    }
+    .total-summary {
+        font-size: 1.1rem;
+        margin: 1rem 0;
+    }
+    .selected-summary {
+        margin-left: 1rem;
+        font-size: 0.92rem;
+        color: #4b5563;
+    }
+    .card-heading {
+        margin-top: 0;
+    }
+    .page-heading {
+        margin: 0;
+    }
+    .selection-warning {
+        color: #b91c1c;
+        font-size: 0.9rem;
+        font-weight: 600;
+        margin: 0 0 0.75rem;
+    }
+</style>
+
+<section class="dome-page" data-capacity="{{ event.capacity | default(100) | int }}" id="checkoutConfig" data-layout-type="{{ layout_type }}" data-base-price="{{ base_price | float }}">
+    <div class="dome-card">
+        <h2 class="page-heading">
+            {{ event.title }} —
+            {% if layout_type == 'standing' %}
+                Sahne Bölge Seçimi
+            {% else %}
+                Amfi Salon Koltuk Planı
+            {% endif %}
+        </h2>
+        <div class="dome-meta">
+            <span><strong>Tarih:</strong> {{ event_date if event_date else '-' }}</span>
+            <span><strong>Konum:</strong> {{ event.location }}</span>
+            <span><strong>Kapasite:</strong> {{ event.capacity }}</span>
+            <span><strong>Ana Fiyat:</strong> {{ "%.2f"|format(base_price | float) }} TL</span>
+            <span><strong>Düzen:</strong> {% if layout_type == 'standing' %}Ayakta / Bölgesel{% else %}Oturmalı{% endif %}</span>
+        </div>
+    </div>
+
+    {% if max_tickets <= 0 %}
+        <div class="soldout-banner">
+            Bu etkinlik için boş koltuk veya alan kalmamıştır.
+        </div>
+        <a href="{{ url_for('events.detail', event_id=event.id) }}" class="btn btn-primary">Etkinlik Detayına Dön</a>
+    {% else %}
+        <form method="POST" id="checkoutForm">
+            {% if csrf_token is defined %}
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% endif %}
+
+            <div class="dome-card">
+                <label for="ticket_count"><strong>Kaç kişiye bilet alacaksınız?</strong></label>
+                <select id="ticket_count" name="ticket_count" class="ticket-select">
+                    {% for n in range(1, max_tickets + 1) %}
+                        <option value="{{ n }}">{{ n }} Kişi</option>
+                    {% endfor %}
+                </select>
+                <span id="selectedSummary" class="selected-summary"></span>
+            </div>
+
+            <div class="dome-legend">
+                <span class="dome-legend-item">
+                    <span class="dome-legend-dot dome-legend-dot--vip"></span>
+                    A Blok / VIP
+                </span>
+                <span class="dome-legend-item">
+                    <span class="dome-legend-dot dome-legend-dot--std"></span>
+                    B Blok / Orta Yay
+                </span>
+                <span class="dome-legend-item">
+                    <span class="dome-legend-dot dome-legend-dot--back"></span>
+                    C Blok / Arka Yay
+                </span>
+                <span class="dome-legend-item">
+                    <span class="dome-legend-dot dome-legend-dot--selected"></span>
+                    Seçili
+                </span>
+                <span class="dome-legend-item">
+                    <span class="dome-legend-dot dome-legend-dot--occupied"></span>
+                    Dolu
+                </span>
+            </div>
+
+            <div class="arena-canvas">
+                {% if layout_type == 'standing' %}
+                    {% set vip_items = seats | selectattr("slot", "equalto", "vip") | list %}
+                    {% set upper_items = seats | selectattr("slot", "equalto", "upper") | list %}
+                    {% set lower_items = seats | selectattr("slot", "equalto", "lower") | list %}
+
+                    <div class="stage-diagram">
+                        <div class="stage-dome-black">SAHNE</div>
+
+                        <div class="vip-strip-wrap">
+                            {% for item in vip_items %}
+                                {% set diff = item.price_diff | default(0) | float %}
+                                {% set total_item = item.total_price | default(base_price) | float %}
+                                {% set rem = item.remaining | default(0) | int %}
+                                {% if item.occupied or rem <= 0 %}
+                                    <div class="ref-block ref-block--vip is-soldout">
+                                        <span class="ref-block-title">{{ item.zone }}</span>
+                                        <span class="soldout-text">Tükendi</span>
+                                    </div>
+                                {% else %}
+                                    <label class="ref-block ref-block--vip" title="{{ item.zone }} - {{ '%.2f'|format(total_item) }} TL">
+                                        <input type="checkbox" name="seats" value="{{ item.code }}" data-total-price="{{ total_item }}" class="seat-checkbox">
+                                        <span class="ref-block-title">{{ item.zone }}</span>
+                                        <span class="ref-block-meta">{{ "%.2f"|format(total_item) }} TL (+{{ "%.0f"|format(diff) }} TL) | {{ rem }} boş</span>
+                                    </label>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+
+                        <div class="upper-blocks-row">
+                            {% for item in upper_items %}
+                                {% set diff = item.price_diff | default(0) | float %}
+                                {% set total_item = item.total_price | default(base_price) | float %}
+                                {% set rem = item.remaining | default(0) | int %}
+                                {% set angle_cls = 'ref-block--b1' if loop.first else ('ref-block--a1' if loop.last else '') %}
+
+                                {% if item.occupied or rem <= 0 %}
+                                    <div class="ref-block ref-block--upper {{ angle_cls }} is-soldout">
+                                        <div class="ref-block-title">{{ item.zone }}</div>
+                                        <div class="soldout-text">Tükendi</div>
+                                    </div>
+                                {% else %}
+                                    <label class="ref-block ref-block--upper {{ angle_cls }}">
+                                        <input type="checkbox" name="seats" value="{{ item.code }}" data-total-price="{{ total_item }}" class="seat-checkbox">
+                                        <div class="ref-block-title">{{ item.zone }}</div>
+                                        <div class="ref-block-meta">{{ "%.2f"|format(total_item) }} TL (+{{ "%.0f"|format(diff) }} TL)</div>
+                                        <div class="ref-block-meta">Müsait: {{ rem }}</div>
+                                    </label>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+
+                        <div class="lower-blocks-row">
+                            {% for item in lower_items %}
+                                {% set diff = item.price_diff | default(0) | float %}
+                                {% set total_item = item.total_price | default(base_price) | float %}
+                                {% set rem = item.remaining | default(0) | int %}
+                                {% set angle_cls = 'ref-block--f' if loop.first else ('ref-block--c' if loop.last else '') %}
+
+                                {% if item.occupied or rem <= 0 %}
+                                    <div class="ref-block ref-block--lower {{ angle_cls }} is-soldout">
+                                        <div class="ref-block-title">{{ item.zone }}</div>
+                                        <div class="soldout-text">Tükendi</div>
+                                    </div>
+                                {% else %}
+                                    <label class="ref-block ref-block--lower {{ angle_cls }}">
+                                        <input type="checkbox" name="seats" value="{{ item.code }}" data-total-price="{{ total_item }}" class="seat-checkbox">
+                                        <div class="ref-block-title">{{ item.zone }}</div>
+                                        <div class="ref-block-meta">{{ "%.2f"|format(total_item) }} TL (+{{ "%.0f"|format(diff) }} TL)</div>
+                                        <div class="ref-block-meta">Müsait: {{ rem }}</div>
+                                    </label>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% else %}
+                    {% set ns = namespace(zones=[]) %}
+                    {% for s in seats %}
+                        {% if s.zone not in ns.zones %}
+                            {% set ns.zones = ns.zones + [s.zone] %}
+                        {% endif %}
+                    {% endfor %}
+
+                    {% set zns = namespace(vip=[], mid=[], back=[], other=[]) %}
+                    {% for z in ns.zones %}
+                        {% set zl = (z or '') | lower %}
+                        {% if "vip" in zl or "en ön" in zl %}
+                            {% set zns.vip = zns.vip + [z] %}
+                        {% elif "arka" in zl or "balkon" in zl or "f-e-d-c" in zl %}
+                            {% set zns.back = zns.back + [z] %}
+                        {% elif "standart" in zl or "sahne önü" in zl or "önü" in zl or "b1-b-a-a1" in zl %}
+                            {% set zns.mid = zns.mid + [z] %}
+                        {% else %}
+                            {% set zns.other = zns.other + [z] %}
+                        {% endif %}
+                    {% endfor %}
+
+                    {% set ordered_zones = zns.vip + zns.mid + zns.other + zns.back %}
+                    {% set total_cap = (event.capacity | default(100) | int) %}
+
+                    {% if total_cap >= 1500 %}
+                        {% set per_sector_row = 9 %}
+                        {% set rows_per_sector = 3 %}
+                    {% elif total_cap >= 600 %}
+                        {% set per_sector_row = 7 %}
+                        {% set rows_per_sector = 3 %}
+                    {% else %}
+                        {% set per_sector_row = 6 %}
+                        {% set rows_per_sector = 2 %}
+                    {% endif %}
+
+                    <div class="amphi-stage-wrap">
+                        <div class="stage-dome-black">SAHNE</div>
+
+                        {% for bolge_adi in ordered_zones %}
+                            {% set zone_all = seats | selectattr("zone", "equalto", bolge_adi) | list %}
+                            {% set sample_item = zone_all[0] if zone_all else None %}
+                            {% set sample_total = (sample_item.total_price | default(base_price) | float) if sample_item else (base_price | float) %}
+                            {% set sample_diff = (sample_item.price_diff | default(0) | float) if sample_item else 0.0 %}
+                            {% set zone_lower = ((bolge_adi or '') | lower) %}
+
+                            {% if "vip" in zone_lower or "en ön" in zone_lower %}
+                                {% set ring_cls = "amphi-ring--a" %}
+                                {% set grid_cls = "amphi-sectors-grid--a" %}
+                                {% set sector_count = 3 %}
+                                {% set block_prefix = "A" %}
+                                {% set tier_cls = "tier-vip" %}
+                            {% elif "arka" in zone_lower or "balkon" in zone_lower or "f-e-d-c" in zone_lower %}
+                                {% set ring_cls = "amphi-ring--c" %}
+                                {% set grid_cls = "amphi-sectors-grid--c" %}
+                                {% set sector_count = 4 %}
+                                {% set block_prefix = "C" %}
+                                {% set tier_cls = "tier-back" %}
+                            {% else %}
+                                {% set ring_cls = "amphi-ring--b" %}
+                                {% set grid_cls = "amphi-sectors-grid--b" %}
+                                {% set sector_count = 4 %}
+                                {% set block_prefix = "B" %}
+                                {% set tier_cls = "" %}
+                            {% endif %}
+
+                            {% set cap_per_sector = per_sector_row * rows_per_sector %}
+                            {% set max_shown_zone = cap_per_sector * sector_count %}
+                            {% set visible_zone = zone_all[:max_shown_zone] %}
+
+                            <div class="amphi-ring {{ ring_cls }}">
+                                <div class="amphi-ring-header">
+                                    <span>{{ block_prefix }} BLOK — {{ bolge_adi }}</span>
+                                    <span>{{ "%.2f"|format(sample_total) }} TL (+{{ "%.0f"|format(sample_diff) }} TL) | Gösterilen: {{ visible_zone | length }} / {{ zone_all | length }}</span>
+                                </div>
+
+                                <div class="amphi-sectors-grid {{ grid_cls }}">
+                                    {% for sec_idx in range(sector_count) %}
+                                        {% set s_start = sec_idx * cap_per_sector %}
+                                        {% set sec_items = visible_zone[s_start : s_start + cap_per_sector] %}
+                                        {% if sec_items %}
+                                            <div class="amphi-sector-card">
+                                                <div class="amphi-sector-label">{{ block_prefix }}{{ sec_idx + 1 }} BLOK</div>
+                                                {% for r_start in range(0, sec_items | length, per_sector_row) %}
+                                                    {% set row_items = sec_items[r_start : r_start + per_sector_row] %}
+                                                    {% set row_len = row_items | length %}
+                                                    {% set mid = (row_len - 1) / 2.0 %}
+
+                                                    <div class="dome-dot-row">
+                                                        {% for item in row_items %}
+                                                            {% set offset = (loop.index0 - mid) %}
+                                                            {% set dome_y = ((offset * offset) * 0.14) | round(1) %}
+                                                            {% set total_item = item.total_price | default(base_price) | float %}
+
+                                                            {% if item.occupied %}
+                                                                <div class="seat-dot is-occupied {{ tier_cls }}"
+                                                                     data-dome-y="{{ dome_y }}"
+                                                                     title="{{ item.code }} ({{ block_prefix }}{{ sec_idx + 1 }} BLOK) - Dolu"></div>
+                                                            {% else %}
+                                                                <label class="seat-dot {{ tier_cls }}"
+                                                                       data-dome-y="{{ dome_y }}"
+                                                                       title="{{ item.code }} | {{ block_prefix }}{{ sec_idx + 1 }} BLOK | {{ '%.2f'|format(total_item) }} TL">
+                                                                    <input type="checkbox"
+                                                                           name="seats"
+                                                                           value="{{ item.code }}"
+                                                                           data-total-price="{{ total_item }}"
+                                                                           class="seat-checkbox">
+                                                                </label>
+                                                            {% endif %}
+                                                        {% endfor %}
+                                                    </div>
+                                                {% endfor %}
+                                            </div>
+                                        {% endif %}
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="dome-card">
+                <h4 class="card-heading">Katılımcı Bilgileri</h4>
+                {% for idx in range(max_tickets) %}
+                    <div class="attendee-row">
+                        <label for="attendee_{{ idx }}">{{ idx + 1 }}. Kişi Adı:</label>
+                        <input id="attendee_{{ idx }}"
+                               type="text"
+                               name="attendee_{{ idx }}"
+                               value="{{ default_name if idx == 0 else '' }}"
+                               placeholder="{{ idx + 1 }}. katılımcı adı">
+                    </div>
+                {% endfor %}
+
+                <p class="total-summary">
+                    <strong>Tahmini Toplam Tutar:</strong>
+                    <span id="totalPriceDisplay">{{ "%.2f"|format(base_price | float) }} TL</span>
+                </p>
+
+                <p id="selectionWarning" class="selection-warning">
+                    Ödeme aşamasına geçmek için en az bir bölge veya koltuk seçin.
+                </p>
+
+                <button type="submit" id="paySubmitBtn" class="btn btn-primary">Ödeme Yap</button>
+            </div>
+        </form>
+
+        <script>
+            const configEl = document.getElementById("checkoutConfig");
+            const layoutType = configEl ? configEl.dataset.layoutType : "seated";
+            const basePrice = Number(configEl ? configEl.dataset.basePrice : 0) || 0;
+            const checkoutForm = document.getElementById("checkoutForm");
+            const countSelect = document.getElementById("ticket_count");
+            const rows = document.querySelectorAll(".attendee-row");
+            const checkboxes = document.querySelectorAll(".seat-checkbox");
+            const allDots = document.querySelectorAll(".seat-dot");
+            const totalDisplay = document.getElementById("totalPriceDisplay");
+            const summaryDisplay = document.getElementById("selectedSummary");
+            const warningEl = document.getElementById("selectionWarning");
+            const payBtn = document.getElementById("paySubmitBtn");
+
+            function applyDomeCurves() {
+                allDots.forEach((dot) => {
+                    const baseY = Number(dot.dataset.domeY) || 0;
+                    const cb = dot.querySelector(".seat-checkbox");
+                    const isChecked = Boolean(cb && cb.checked);
+                    const lift = isChecked ? -2 : 0;
+                    const scale = isChecked ? 1.25 : 1;
+                    dot.style.transform = `translateY(${baseY + lift}px) scale(${scale})`;
+                });
+            }
+
+            function syncVisualStates() {
+                checkboxes.forEach((cb) => {
+                    const card = cb.closest("label");
+                    if (!card) return;
+                    card.classList.toggle("is-selected", cb.checked);
+                });
+                applyDomeCurves();
+            }
+
+            function updateForm() {
+                const limit = Number(countSelect.value) || 1;
+
+                rows.forEach((row, index) => {
+                    row.style.display = index < limit ? "block" : "none";
+                });
+
+                const checkedBoxes = Array.from(checkboxes).filter((cb) => cb.checked);
+                while (checkedBoxes.length > limit) {
+                    const last = checkedBoxes.pop();
+                    if (last) last.checked = false;
+                }
+
+                syncVisualStates();
+
+                const hasSelection = checkedBoxes.length > 0;
+                if (warningEl) {
+                    warningEl.style.display = hasSelection ? "none" : "block";
+                }
+                if (payBtn) {
+                    payBtn.disabled = !hasSelection;
+                }
+
+                let total = 0;
+                const secilenKodlar = checkedBoxes.map((cb) => cb.value);
+
+                if (layoutType === "standing" && checkedBoxes.length === 1) {
+                    total = (Number(checkedBoxes[0].dataset.totalPrice) || basePrice) * limit;
+                } else {
+                    checkedBoxes.forEach((cb) => {
+                        total += Number(cb.dataset.totalPrice) || basePrice;
+                    });
+                    if (checkedBoxes.length < limit) {
+                        total += (limit - checkedBoxes.length) * basePrice;
+                    }
+                }
+
+                totalDisplay.textContent = total.toFixed(2) + " TL";
+                summaryDisplay.textContent = hasSelection
+                    ? "Seçilen: " + secilenKodlar.join(", ")
+                    : "Ödeme için bölge/koltuk seçilmelidir";
+            }
+
+            if (checkoutForm) {
+                checkoutForm.addEventListener("submit", (e) => {
+                    const checkedCount = Array.from(checkboxes).filter((cb) => cb.checked).length;
+                    if (checkedCount === 0) {
+                        e.preventDefault();
+                        if (warningEl) {
+                            warningEl.style.display = "block";
+                        }
+                    }
+                });
+            }
+
+            countSelect.addEventListener("change", updateForm);
+            checkboxes.forEach((cb) => cb.addEventListener("change", updateForm));
+            updateForm();
+        </script>
+    {% endif %}
+</section>
+{% endblock %}

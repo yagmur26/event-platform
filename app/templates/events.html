@@ -5,24 +5,66 @@
 <div class="container section">
     <div class="page-header">
         <h1>Tüm Etkinlikler</h1>
+        {% if current_user.is_authenticated %}
+            <a href="{{ url_for('user.favorites') }}" class="btn btn-outline">Favorilerim</a>
+        {% endif %}
     </div>
 
     <form method="GET" action="{{ url_for('events.list_events') }}" class="filter-bar">
-        <input type="text" name="q" value="{{ request.args.get('q', '') }}" placeholder="Etkinlik ara...">
-        
+        <input
+            type="text"
+            name="q"
+            value="{{ request.args.get('q', '') }}"
+            placeholder="Etkinlik ara..."
+        >
+
         <select name="category_id">
             <option value="">Tüm Kategoriler</option>
             {% for cat in categories %}
-                <option value="{{ cat.id }}" {% if request.args.get('category_id') == cat.id|string %}selected{% endif %}>
+                <option
+                    value="{{ cat.id }}"
+                    {% if request.args.get('category_id') == cat.id|string %}selected{% endif %}
+                >
                     {{ cat.name }}
                 </option>
             {% endfor %}
         </select>
 
+        <select name="seating_type">
+            <option value="">Tüm Düzenler</option>
+            <option
+                value="seated"
+                {% if request.args.get('seating_type') == 'seated' %}selected{% endif %}
+            >
+                Oturmalı (Sahne Planlı)
+            </option>
+            <option
+                value="standing"
+                {% if request.args.get('seating_type') == 'standing' %}selected{% endif %}
+            >
+                Ayakta / Bölge
+            </option>
+        </select>
+
         <select name="sort">
-            <option value="date_asc" {% if request.args.get('sort') == 'date_asc' %}selected{% endif %}>Tarihe Göre (Yaklaşan)</option>
-            <option value="price_asc" {% if request.args.get('sort') == 'price_asc' %}selected{% endif %}>Fiyat (Artan)</option>
-            <option value="price_desc" {% if request.args.get('sort') == 'price_desc' %}selected{% endif %}>Fiyat (Azalan)</option>
+            <option
+                value="date_asc"
+                {% if request.args.get('sort') == 'date_asc' %}selected{% endif %}
+            >
+                Tarihe Göre (Yaklaşan)
+            </option>
+            <option
+                value="price_asc"
+                {% if request.args.get('price_asc') == 'price_asc' %}selected{% endif %}
+            >
+                Fiyat (Artan)
+            </option>
+            <option
+                value="price_desc"
+                {% if request.args.get('sort') == 'price_desc' %}selected{% endif %}
+            >
+                Fiyat (Azalan)
+            </option>
         </select>
 
         <button type="submit" class="btn btn-primary">Filtrele</button>

@@ -1,9 +1,35 @@
-<article class="event-card">
-    <div class="card-image">
+<article class="event-card" style="position: relative;">
+    <div class="card-image" style="position: relative;">
         <img src="{{ event.image_url or url_for('static', filename='images/default-event.jpg') }}" alt="{{ event.title }}">
         {% if event.category %}
             <span class="card-badge">{{ event.category.name }}</span>
         {% endif %}
+
+        <form
+            method="POST"
+            action="{{ url_for('user.toggle_favorite', event_id=event.id) }}"
+            style="position: absolute; top: 10px; right: 10px; z-index: 2;"
+        >
+            {% if csrf_token is defined %}
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% endif %}
+            <button
+                type="submit"
+                aria-label="{% if favorite_ids is defined and event.id in favorite_ids %}Favorilerden çıkar{% else %}Favorilere ekle{% endif %}"
+                title="{% if favorite_ids is defined and event.id in favorite_ids %}Favorilerden çıkar{% else %}Favorilere ekle{% endif %}"
+                style="background: rgba(255, 255, 255, 0.92); border: none; border-radius: 50%; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);"
+            >
+                {% if favorite_ids is defined and event.id in favorite_ids %}
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="#ef4444" stroke="#ef4444" stroke-width="2">
+                        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                    </svg>
+                {% else %}
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2">
+                        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                    </svg>
+                {% endif %}
+            </button>
+        </form>
     </div>
     <div class="card-body">
         <div class="card-meta">

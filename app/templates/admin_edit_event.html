@@ -18,7 +18,7 @@
 
     <div class="admin-content">
         <h1>Etkinlik Düzenle: {{ event.title }}</h1>
-        <form action="{{ url_for('admin.edit_event', event_id=event.id) }}" method="POST" class="admin-form">
+        <form action="{{ url_for('admin.edit_event', event_id=event.id) }}" method="POST" enctype="multipart/form-data" class="admin-form">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
             <div class="form-row">
                 <div class="form-group">
@@ -58,13 +58,30 @@
             </div>
 
             <div class="form-group">
+                <label for="seating_type">Oturma / Yerleşim Düzeni</label>
+                <select name="seating_type" id="seating_type">
+                    <option value="seated" {% if event is defined and event.seating_type == 'seated' %}selected{% endif %}>
+                        Oturmalı Düzen (Sahne/Perde - Koltuk Seçimli)
+                    </option>
+                    <option value="standing" {% if event is defined and event.seating_type == 'standing' %}selected{% endif %}>
+                        Ayakta / Bölgesel Düzen (Sahne - Bölge Seçimli)
+                    </option>
+                </select>
+            </div>
+
+            <div class="form-group">
                 <label>Açıklama</label>
                 <textarea name="description" rows="3" required>{{ event.description }}</textarea>
             </div>
 
             <div class="form-group">
-                <label>Afiş Görseli URL</label>
-                <input type="text" name="image_url" value="{{ event.image_url or '' }}">
+                <label for="image_file">Yeni Afiş Görseli Yükle (Opsiyonel)</label>
+                <input type="file" id="image_file" name="image_file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp">
+            </div>
+
+            <div class="form-group">
+                <label for="image_url">Afiş Görseli URL</label>
+                <input type="text" id="image_url" name="image_url" value="{{ event.image_url or '' }}">
             </div>
 
             <div class="form-group">

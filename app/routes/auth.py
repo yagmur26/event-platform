@@ -1,3 +1,5 @@
+import re
+
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import (
     current_user,
@@ -27,12 +29,18 @@ def kayit():
     if current_user.is_authenticated:
         return redirect(url_for("main.index"))
 
-    kullanici_adi = request.form.get("kullanici_adi", "").strip()
+    full_name = request.form.get("full_name", "").strip()
+    phone = re.sub(r"\D+", "", request.form.get("phone", "").strip())
     email = request.form.get("email", "").strip().lower()
     sifre = request.form.get("sifre", "")
+    sozlesme_onay = request.form.get("sozlesme_onay")
 
-    if not kullanici_adi or len(kullanici_adi) < 3:
-        flash("Kullanıcı adı en az 3 karakter olmalıdır.", "danger")
+    if not full_name or len(full_name) < 3:
+        flash("Ad Soyad en az 3 karakter olmalıdır.", "danger")
+        return redirect(url_for("auth.index", mode="kayit"))
+
+    if not (10 <= len(phone) <= 15):
+        flash("Geçerli bir telefon numarası giriniz.", "danger")
         return redirect(url_for("auth.index", mode="kayit"))
 
     if not gecerli_email(email):
@@ -43,14 +51,18 @@ def kayit():
         flash("Parola en az 6 karakter olmalıdır.", "danger")
         return redirect(url_for("auth.index", mode="kayit"))
 
-    kayitli_kullanici = User.query.filter(
-        (User.email == email) | (User.full_name == kullanici_adi)
-    ).first()
-    if kayitli_kullanici:
-        flash("Bu e-posta adresi veya kullanıcı adı zaten kayıtlı.", "danger")
+    if not sozlesme_onay:
+        flash(
+            "Kayıt olmak için sözleşme ve politika metinlerini kabul etmelisiniz.",
+            "danger",
+        )
         return redirect(url_for("auth.index", mode="kayit"))
 
-    yeni_kullanici = User(full_name=kullanici_adi, email=email)
+    if User.query.filter_by(email=email).first():
+        flash("Bu e-posta adresi zaten kayıtlı.", "danger")
+        return redirect(url_for("auth.index", mode="kayit"))
+
+    yeni_kullanici = User(full_name=full_name, phone=phone, email=email)
     yeni_kullanici.set_password(sifre)
 
     db.session.add(yeni_kullanici)

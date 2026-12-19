@@ -5,7 +5,12 @@
 <div class="container section">
     <div class="detail-layout">
         <div class="detail-main">
-            <img src="{{ event.image_url or url_for('static', filename='images/default-event.jpg') }}" alt="{{ event.title }}" class="detail-banner">
+            <img
+                src="{{ event.image_url }}"
+                alt="{{ event.title }}"
+                class="detail-banner"
+                onerror="this.onerror=null;this.src='{{ url_for('static', filename='images/default-event.jpg') }}';"
+            >
             {% if event.category %}
                 <span class="card-badge">{{ event.category.name }}</span>
             {% endif %}
@@ -20,28 +25,33 @@
             <div class="ticket-box">
                 <h3>Etkinlik Bilgileri</h3>
                 <ul class="info-list">
-                    <li><strong>📅 Tarih:</strong> {{ event.date.strftime('%d.%m.%Y %H:%M') if event.date else '-' }}</li>
-                    <li><strong>📍 Mekan:</strong> {{ event.location }}</li>
-                    <li><strong>💺 Kalan Kontenjan:</strong> {{ event.available_seats }} / {{ event.capacity }}</li>
-                    <li><strong>💳 Bilet Fiyatı:</strong>
+                    <li><strong>Tarih:</strong> {{ event.date.strftime('%d.%m.%Y %H:%M') if event.date else '-' }}</li>
+                    <li><strong>Mekan:</strong> {{ event.location }}</li>
+                    <li><strong>Kalan Kontenjan:</strong> {{ event.available_seats }} / {{ event.capacity }}</li>
+                    <li><strong>Bilet Fiyatı:</strong>
                         {% if event.price and event.price > 0 %}{{ "%.2f"|format(event.price) }} ₺{% else %}Ücretsiz{% endif %}
                     </li>
                 </ul>
 
                 {% if event.available_seats > 0 %}
                     {% if current_user.is_authenticated %}
-                        <form action="{{ url_for('user.bilet_rezervasyonu', event_id=event.id) }}" method="POST">
-                            <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
-                            <div class="form-group">
-                                <label for="katilimci_adi">Katılımcı Adı (İsteğe Bağlı):</label>
-                                <input type="text" id="katilimci_adi" name="katilimci_adi" placeholder="Kendi adınız veya arkadaşınızın adı">
-                            </div>
-                            <button type="submit" class="btn btn-primary btn-block">Bilet Al</button>
-                        </form>
+                        <div class="ticket-actions">
+                            {% if event.seating_type == 'standing' %}
+                                <a href="{{ url_for('events.checkout', event_id=event.id) }}" class="btn btn-primary btn-block">
+                                    Bilet Al / Bölge Seç
+                                </a>
+                            {% else %}
+                                <a href="{{ url_for('events.checkout', event_id=event.id) }}" class="btn btn-primary btn-block">
+                                    Koltuk Seç ve Bilet Al
+                                </a>
+                            {% endif %}
+                        </div>
                     {% else %}
                         <div class="login-prompt">
                             <p>Bilet alabilmek için hesabınıza giriş yapmalısınız.</p>
-                            <a href="{{ url_for('auth.index', mode='login', next=request.path) }}" class="btn btn-primary btn-block">Giriş Yap ve Bilet Al</a>
+                            <a href="{{ url_for('auth.index', mode='login', next=url_for('events.checkout', event_id=event.id)) }}" class="btn btn-primary btn-block">
+                                Giriş Yap ve Bilet Al
+                            </a>
                         </div>
                     {% endif %}
                 {% else %}
