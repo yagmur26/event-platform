@@ -40,3 +40,37 @@
 .alert-close { background: none; border: none; font-size: 1.2rem; cursor: pointer; }
 .empty-state { text-align: center; padding: 40px; background: var(--white); border-radius: var(--radius); border: 1px dashed var(--border); grid-column: 1 / -1; }
 
+.legal-consent-row {
+    margin: 4px 0 14px;
+}
+
+.legal-consent-label {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    color: #374151;
+    cursor: pointer;
+}
+
+.legal-consent-label input[type="checkbox"] {
+    margin-top: 3px;
+    flex-shrink: 0;
+}
+
+.legal-link {
+    display: inline;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #e11d48;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.legal-link:hover {
+    color: #be123c;
+}

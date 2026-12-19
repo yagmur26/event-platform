@@ -4,6 +4,42 @@
   {% if mode == 'kayit' %}Kayıt Ol - EtkinlikBilet{% else %}Giriş Yap - EtkinlikBilet{% endif %}
 {% endblock %}
 
+{% block extra_css %}
+<style>
+  .legal-consent-group {
+    margin: 4px 0 16px;
+  }
+  .legal-consent-label {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    color: #374151;
+    cursor: pointer;
+    font-weight: 400;
+  }
+  .legal-consent-label input[type="checkbox"] {
+    margin-top: 3px;
+    flex-shrink: 0;
+  }
+  .legal-link {
+    display: inline;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #e11d48;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  .legal-link:hover {
+    color: #be123c;
+  }
+</style>
+{% endblock %}
+
 {% block content %}
 {% set aktif_mod = 'kayit' if mode == 'kayit' else 'login' %}
 <div class="container section">
@@ -79,6 +115,20 @@
               </button>
             </div>
           </div>
+
+          <div class="form-group legal-consent-group">
+            <label class="legal-consent-label">
+              <input type="checkbox" name="sozlesme_onay" value="1" required>
+              <span>
+                <button type="button" class="legal-link" onclick="window.ebOpenModal?.('terms')">Kullanıcı Sözleşmesi</button>,
+                <button type="button" class="legal-link" onclick="window.ebOpenModal?.('privacy')">Gizlilik Politikası</button>
+                ve
+                <button type="button" class="legal-link" onclick="window.ebOpenModal?.('refund')">İptal ve İade Koşulları</button>
+                metinlerini okudum, kabul ediyorum.
+              </span>
+            </label>
+          </div>
+
           <button type="submit" class="btn btn-primary btn-block">Kayıt Ol</button>
         </form>
 

@@ -14,6 +14,7 @@ def test_kayit_basarili_ve_ayni_kayit_engellenir(client, app):
             "phone": "0555 123 45 67",
             "email": "yeni@example.com",
             "sifre": "secret123",
+            "sozlesme_onay": "1",
         },
         follow_redirects=True,
     )
@@ -35,10 +36,27 @@ def test_kayit_basarili_ve_ayni_kayit_engellenir(client, app):
             "phone": "0555 123 45 67",
             "email": "yeni@example.com",
             "sifre": "secret123",
+            "sozlesme_onay": "1",
         },
         follow_redirects=True,
     )
     assert "zaten kayıtlı" in dup_res.get_data(as_text=True)
+
+
+def test_kayit_sozlesme_onaysiz_engellenir(client):
+    res = client.post(
+        "/auth/kayit",
+        data={
+            "full_name": "Test Kullanıcı",
+            "phone": "05551234567",
+            "email": "onaysiz@example.com",
+            "sifre": "secret123",
+        },
+        follow_redirects=True,
+    )
+    assert "sözleşme ve politika metinlerini kabul etmelisiniz" in res.get_data(
+        as_text=True
+    )
 
 
 def test_kayit_dogrulama_hatalari(client):
@@ -49,6 +67,7 @@ def test_kayit_dogrulama_hatalari(client):
             "phone": "05551234567",
             "email": "ok@example.com",
             "sifre": "secret123",
+            "sozlesme_onay": "1",
         },
         follow_redirects=True,
     )
@@ -61,6 +80,7 @@ def test_kayit_dogrulama_hatalari(client):
             "phone": "123",
             "email": "ok@example.com",
             "sifre": "secret123",
+            "sozlesme_onay": "1",
         },
         follow_redirects=True,
     )
@@ -73,6 +93,7 @@ def test_kayit_dogrulama_hatalari(client):
             "phone": "05551234567",
             "email": "gecersiz-email",
             "sifre": "secret123",
+            "sozlesme_onay": "1",
         },
         follow_redirects=True,
     )
@@ -85,6 +106,7 @@ def test_kayit_dogrulama_hatalari(client):
             "phone": "05551234567",
             "email": "ok@example.com",
             "sifre": "123",
+            "sozlesme_onay": "1",
         },
         follow_redirects=True,
     )
@@ -99,6 +121,7 @@ def test_giris_ve_cikis_akisi(client, app):
             "phone": "05559876543",
             "email": "giris@example.com",
             "sifre": "password123",
+            "sozlesme_onay": "1",
         },
     )
     client.get("/auth/cikis", follow_redirects=True)

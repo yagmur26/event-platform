@@ -33,6 +33,7 @@ def kayit():
     phone = re.sub(r"\D+", "", request.form.get("phone", "").strip())
     email = request.form.get("email", "").strip().lower()
     sifre = request.form.get("sifre", "")
+    sozlesme_onay = request.form.get("sozlesme_onay")
 
     if not full_name or len(full_name) < 3:
         flash("Ad Soyad en az 3 karakter olmalıdır.", "danger")
@@ -48,6 +49,13 @@ def kayit():
 
     if not gecerli_sifre(sifre):
         flash("Parola en az 6 karakter olmalıdır.", "danger")
+        return redirect(url_for("auth.index", mode="kayit"))
+
+    if not sozlesme_onay:
+        flash(
+            "Kayıt olmak için sözleşme ve politika metinlerini kabul etmelisiniz.",
+            "danger",
+        )
         return redirect(url_for("auth.index", mode="kayit"))
 
     if User.query.filter_by(email=email).first():
