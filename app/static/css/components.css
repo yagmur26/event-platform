@@ -39,3 +39,4 @@
 .alert-info { background: #e0f2fe; color: #075985; }
 .alert-close { background: none; border: none; font-size: 1.2rem; cursor: pointer; }
 .empty-state { text-align: center; padding: 40px; background: var(--white); border-radius: var(--radius); border: 1px dashed var(--border); grid-column: 1 / -1; }
+

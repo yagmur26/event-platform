@@ -10,7 +10,8 @@ def test_kayit_basarili_ve_ayni_kayit_engellenir(client, app):
     res = client.post(
         "/auth/kayit",
         data={
-            "kullanici_adi": "yeniuye",
+            "full_name": "Yeni Üye",
+            "phone": "0555 123 45 67",
             "email": "yeni@example.com",
             "sifre": "secret123",
         },
@@ -22,14 +23,16 @@ def test_kayit_basarili_ve_ayni_kayit_engellenir(client, app):
     with app.app_context():
         kullanici = User.query.filter_by(email="yeni@example.com").first()
         assert kullanici is not None
-        assert kullanici.full_name == "yeniuye"
+        assert kullanici.full_name == "Yeni Üye"
+        assert kullanici.phone == "05551234567"
 
     client.get("/auth/cikis", follow_redirects=True)
 
     dup_res = client.post(
         "/auth/kayit",
         data={
-            "kullanici_adi": "yeniuye",
+            "full_name": "Yeni Üye",
+            "phone": "0555 123 45 67",
             "email": "yeni@example.com",
             "sifre": "secret123",
         },
@@ -39,10 +42,35 @@ def test_kayit_basarili_ve_ayni_kayit_engellenir(client, app):
 
 
 def test_kayit_dogrulama_hatalari(client):
+    res_name = client.post(
+        "/auth/kayit",
+        data={
+            "full_name": "A",
+            "phone": "05551234567",
+            "email": "ok@example.com",
+            "sifre": "secret123",
+        },
+        follow_redirects=True,
+    )
+    assert "Ad Soyad en az 3 karakter" in res_name.get_data(as_text=True)
+
+    res_phone = client.post(
+        "/auth/kayit",
+        data={
+            "full_name": "Test Kullanıcı",
+            "phone": "123",
+            "email": "ok@example.com",
+            "sifre": "secret123",
+        },
+        follow_redirects=True,
+    )
+    assert "Geçerli bir telefon numarası" in res_phone.get_data(as_text=True)
+
     res_email = client.post(
         "/auth/kayit",
         data={
-            "kullanici_adi": "testuser",
+            "full_name": "Test Kullanıcı",
+            "phone": "05551234567",
             "email": "gecersiz-email",
             "sifre": "secret123",
         },
@@ -53,7 +81,8 @@ def test_kayit_dogrulama_hatalari(client):
     res_pass = client.post(
         "/auth/kayit",
         data={
-            "kullanici_adi": "testuser",
+            "full_name": "Test Kullanıcı",
+            "phone": "05551234567",
             "email": "ok@example.com",
             "sifre": "123",
         },
@@ -66,7 +95,8 @@ def test_giris_ve_cikis_akisi(client, app):
     client.post(
         "/auth/kayit",
         data={
-            "kullanici_adi": "girisci",
+            "full_name": "Girişçi Kullanıcı",
+            "phone": "05559876543",
             "email": "giris@example.com",
             "sifre": "password123",
         },
