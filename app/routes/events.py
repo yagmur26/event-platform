@@ -1,3 +1,5 @@
+from datetime import date, datetime, timedelta
+
 from flask import (
     Blueprint,
     abort,
@@ -40,6 +42,94 @@ def list_events():
     )
     kategoriler = tum_kategoriler()
     return render_template("events.html", events=etkinlikler, categories=kategoriler)
+
+
+@events_bp.route("/calendar")
+def calendar():
+    today = date.today()
+    start_str = request.args.get("start", "").strip()
+    end_str = request.args.get("end", "").strip()
+
+    try:
+        start_date = (
+            datetime.strptime(start_str, "%Y-%m-%d").date() if start_str else today
+        )
+    except ValueError:
+        start_date = today
+
+    try:
+        end_date = (
+            datetime.strptime(end_str, "%Y-%m-%d").date()
+            if end_str
+            else start_date + timedelta(days=6)
+        )
+    except ValueError:
+        end_date = start_date + timedelta(days=6)
+
+    end_date = max(end_date, start_date)
+
+    query = (request.args.get("q") or "").strip().lower()
+    category_id = request.args.get("category_id", type=int)
+
+    raw_events = etkinlik_filtreleme(
+        search_query=request.args.get("q", "").strip() or None,
+        category_id=category_id,
+        sort_by="date_asc",
+    )
+
+    grouped_events: dict[date, list[dict]] = {}
+
+    for event in raw_events:
+        title = str(getattr(event, "title", "") or "")
+        venue = str(
+            getattr(event, "venue", None)
+            or getattr(event, "location", None)
+            or ""
+        )
+        if query and query not in title.lower() and query not in venue.lower():
+            continue
+
+        ev_dt = getattr(event, "date", None) or getattr(event, "event_date", None)
+        if isinstance(ev_dt, datetime):
+            ev_date = ev_dt.date()
+            ev_time = ev_dt.strftime("%H:%M")
+        elif isinstance(ev_dt, date):
+            ev_date = ev_dt
+            ev_time = str(getattr(event, "event_time", None) or "20:00")
+        else:
+            ev_date = start_date
+            ev_time = "20:00"
+
+        if not (start_date <= ev_date <= end_date):
+            continue
+
+        grouped_events.setdefault(ev_date, []).append(
+            {
+                "event": event,
+                "time": ev_time,
+                "venue": venue,
+            }
+        )
+
+    days_payload = []
+    for d in sorted(grouped_events.keys()):
+        items = sorted(grouped_events[d], key=lambda item: item["time"])
+        days_payload.append({"date": d, "items": items})
+
+    return render_template(
+        "event_calendar.html",
+        days=days_payload,
+        categories=tum_kategoriler(),
+        start_date=start_date,
+        end_date=end_date,
+        today=today,
+        prev_start=(start_date - timedelta(days=7)).isoformat(),
+        prev_end=(end_date - timedelta(days=7)).isoformat(),
+        next_start=(start_date + timedelta(days=7)).isoformat(),
+        next_end=(end_date + timedelta(days=7)).isoformat(),
+        q=request.args.get("q", ""),
+        selected_category=category_id,
+    )
 
 
 @events_bp.route("/<int:event_id>")
