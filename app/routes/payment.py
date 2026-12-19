@@ -44,7 +44,11 @@ def checkout(event_id: int):
         or current_user.full_name
         or current_user.email
     )
-    tutar = float(secim["total_amount"]) if secim and "total_amount" in secim else float(event.price or 0)
+    tutar = (
+        float(secim["total_amount"])
+        if secim and "total_amount" in secim
+        else float(event.price or 0)
+    )
 
     return render_template(
         "payment.html",
@@ -75,7 +79,11 @@ def process(event_id: int):
     expiry_year = request.form.get("expiry_year", "")
     cvv = request.form.get("cvv", "")
 
-    tutar = float(secim["total_amount"]) if secim and "total_amount" in secim else float(event.price or 0)
+    tutar = (
+        float(secim["total_amount"])
+        if secim and "total_amount" in secim
+        else float(event.price or 0)
+    )
 
     odeme_ok, odeme_mesaj = odeme_islemi_yap(
         amount=tutar,
