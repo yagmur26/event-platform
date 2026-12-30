@@ -1,3 +1,5 @@
+import re
+
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
@@ -112,8 +114,13 @@ def profil():
         ad = (request.form.get("ad") or "").strip()
         soyad = (request.form.get("soyad") or "").strip()
         ad_soyad = " ".join(parca for parca in (ad, soyad) if parca)
-        telefon = (request.form.get("telefon") or "").strip()
+        telefon_ham = (request.form.get("telefon") or "").strip()
+        telefon = "".join(ch for ch in telefon_ham if ch.isdigit())
         email = (request.form.get("email") or "").strip().lower()
+
+        if telefon_ham and len(telefon) != 11:
+            flash("Telefon numarası 11 haneli olmalıdır.", "danger")
+            return redirect(url_for("user.profil"))
 
         if not ad_soyad or not email:
             flash("Ad, soyad ve e-posta alanları zorunludur.", "danger")
@@ -162,6 +169,14 @@ def _sifre_degistir():
 
     if len(yeni_sifre) < 6:
         flash("Yeni şifre en az 6 karakter olmalıdır.", "danger")
+        return redirect(url_for("user.profil"))
+
+    if not re.search(r"\d", yeni_sifre):
+        flash("Yeni şifre en az bir rakam içermelidir.", "danger")
+        return redirect(url_for("user.profil"))
+
+    if not re.search(r"[^A-Za-z0-9]", yeni_sifre):
+        flash("Yeni şifre en az bir özel karakter içermelidir.", "danger")
         return redirect(url_for("user.profil"))
 
     if yeni_sifre != yeni_sifre_tekrar:

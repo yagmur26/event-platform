@@ -22,6 +22,7 @@ def test_profil_sayfasi_giris_sonrasi_acilir(client, sample_user):
     resp = client.get("/user/profil")
     assert resp.status_code == 200
     assert b"Profilim" in resp.data
+    assert "Kullanıcı Adı".encode() not in resp.data
 
 
 def test_profil_bilgileri_guncellenir(client, sample_user):
@@ -44,6 +45,23 @@ def test_profil_bilgileri_guncellenir(client, sample_user):
     assert guncel.full_name == "YeniAd YeniSoyad"
     assert guncel.email == "yeni@example.com"
     assert guncel.phone == "05551112233"
+
+
+def test_profil_hatali_telefon_engellenir(client, sample_user):
+    _giris_yap(client, email=sample_user.email)
+    resp = client.post(
+        "/user/profil",
+        data={
+            "form_turu": "profil",
+            "ad": "YeniAd",
+            "soyad": "YeniSoyad",
+            "email": sample_user.email,
+            "telefon": "0555123456789",
+        },
+        follow_redirects=True,
+    )
+    assert resp.status_code == 200
+    assert "Telefon numarası 11 haneli olmalıdır.".encode() in resp.data
 
 
 def test_profil_cakisan_email_engellenir(client, sample_user, admin_user):
@@ -77,6 +95,38 @@ def test_sifre_degistirme_yanlis_mevcut_sifre(client, sample_user):
     )
     assert resp.status_code == 200
     assert "Mevcut şifreniz hatalı.".encode() in resp.data
+
+
+def test_sifre_degistirme_rakamsiz_engellenir(client, sample_user):
+    _giris_yap(client, email=sample_user.email)
+    resp = client.post(
+        "/user/profil",
+        data={
+            "form_turu": "sifre",
+            "mevcut_sifre": "Test1234!",
+            "yeni_sifre": "SadeceHarf!",
+            "yeni_sifre_tekrar": "SadeceHarf!",
+        },
+        follow_redirects=True,
+    )
+    assert resp.status_code == 200
+    assert "Yeni şifre en az bir rakam içermelidir.".encode() in resp.data
+
+
+def test_sifre_degistirme_ozel_karaktersiz_engellenir(client, sample_user):
+    _giris_yap(client, email=sample_user.email)
+    resp = client.post(
+        "/user/profil",
+        data={
+            "form_turu": "sifre",
+            "mevcut_sifre": "Test1234!",
+            "yeni_sifre": "Sifre1234",
+            "yeni_sifre_tekrar": "Sifre1234",
+        },
+        follow_redirects=True,
+    )
+    assert resp.status_code == 200
+    assert "Yeni şifre en az bir özel karakter içermelidir.".encode() in resp.data
 
 
 def test_sifre_degistirme_basarili(client, sample_user):
