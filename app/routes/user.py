@@ -1,3 +1,5 @@
+import re
+
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
@@ -16,6 +18,22 @@ from app.services.registration_service import (
 user_bp = Blueprint("user", __name__, url_prefix="/user")
 
 
+def _koltuk_etiketi_al(reg) -> str | None:
+    for attr in ("seat_label", "seat_code", "seat_number", "koltuk_no"):
+        val = getattr(reg, attr, None)
+        if val:
+            return str(val)
+
+    seat = getattr(reg, "seat", None)
+    if seat is not None:
+        for attr in ("label", "code", "seat_number", "name"):
+            val = getattr(seat, attr, None)
+            if val:
+                return str(val)
+
+    return None
+
+
 @user_bp.route("/dashboard")
 @login_required
 def dashboard():
@@ -25,6 +43,7 @@ def dashboard():
             "registration": reg,
             "code": bilet_kodu_olusturma(reg.id, reg.event_id),
             "qr_url": bilet_qr_url_al(reg),
+            "seat_label": _koltuk_etiketi_al(reg),
         }
         for reg in registrations
     ]
@@ -95,8 +114,13 @@ def profil():
         ad = (request.form.get("ad") or "").strip()
         soyad = (request.form.get("soyad") or "").strip()
         ad_soyad = " ".join(parca for parca in (ad, soyad) if parca)
-        telefon = (request.form.get("telefon") or "").strip()
+        telefon_ham = (request.form.get("telefon") or "").strip()
+        telefon = "".join(ch for ch in telefon_ham if ch.isdigit())
         email = (request.form.get("email") or "").strip().lower()
+
+        if telefon_ham and len(telefon) != 11:
+            flash("Telefon numarası 11 haneli olmalıdır.", "danger")
+            return redirect(url_for("user.profil"))
 
         if not ad_soyad or not email:
             flash("Ad, soyad ve e-posta alanları zorunludur.", "danger")
@@ -145,6 +169,14 @@ def _sifre_degistir():
 
     if len(yeni_sifre) < 6:
         flash("Yeni şifre en az 6 karakter olmalıdır.", "danger")
+        return redirect(url_for("user.profil"))
+
+    if not re.search(r"\d", yeni_sifre):
+        flash("Yeni şifre en az bir rakam içermelidir.", "danger")
+        return redirect(url_for("user.profil"))
+
+    if not re.search(r"[^A-Za-z0-9]", yeni_sifre):
+        flash("Yeni şifre en az bir özel karakter içermelidir.", "danger")
         return redirect(url_for("user.profil"))
 
     if yeni_sifre != yeni_sifre_tekrar:
