@@ -1,10 +1,14 @@
 import os
 
+from dotenv import load_dotenv
+
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
+load_dotenv(os.path.join(BASE_DIR, ".env"))
 
 
 class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY", "dev-secret-key-change-in-prod")
+    VERITABANI = os.path.join(BASE_DIR, "instance", "event_platform.db")
     SQLALCHEMY_DATABASE_URI = os.environ.get(
         "DATABASE_URL",
         "sqlite:///" + os.path.join(BASE_DIR, "instance", "event_platform.db"),
@@ -16,6 +20,7 @@ class Config:
 
 class TestConfig(Config):
     TESTING = True
-    SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
+    VERITABANI = os.path.join(BASE_DIR, "test.db")
+    SQLALCHEMY_DATABASE_URI = "sqlite:///" + VERITABANI
     WTF_CSRF_ENABLED = False
     SECRET_KEY = "test-secret-key"

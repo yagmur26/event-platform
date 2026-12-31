@@ -14,14 +14,11 @@ from app.services.payment_service import (
     luhn_kontrol,
     odeme_islemi_yap,
 )
+from config import TestConfig
 
 
-class PaymentTestConfig:
-    TESTING = True
-    SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
-    SQLALCHEMY_TRACK_MODIFICATIONS = False
+class PaymentTestConfig(TestConfig):
     SECRET_KEY = "test-secret-key-payment"
-    WTF_CSRF_ENABLED = False
     UPLOAD_FOLDER = "/tmp/test_uploads"
 
 
