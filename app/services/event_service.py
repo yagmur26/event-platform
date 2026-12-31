@@ -3,10 +3,14 @@ from sqlalchemy import or_
 from app.extensions import db
 from app.models.category import Category
 from app.models.event import Event
+from kategori import tum_kategoriler
 
-
-def tum_kategoriler():
-    return Category.query.order_by(Category.name.asc()).all()
+__all__ = [
+    "etkinlik_filtreleme",
+    "tum_kategoriler",
+    "yakin_etkinlikler",
+    "yayinda_olan_etkinlikler",
+]
 
 
 def yakin_etkinlikler(limit=6):

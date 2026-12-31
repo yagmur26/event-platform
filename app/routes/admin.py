@@ -15,11 +15,17 @@ from flask_login import current_user
 from werkzeug.utils import secure_filename
 
 from app.extensions import db
-from app.models.category import Category
 from app.models.event import Event
 from app.models.registration import Registration
 from app.models.user import User
 from app.utils.decorators import admin_required
+from kategori import (
+    kategori_bul,
+    kategori_ekle,
+    kategori_sil,
+    kategori_var_mi,
+    tum_kategoriler,
+)
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
 
@@ -56,7 +62,7 @@ def dashboard():
     """Yönetici genel bakış ekranını gösterir."""
     stats = {
         "total_events": Event.query.count(),
-        "total_categories": Category.query.count(),
+        "total_categories": len(tum_kategoriler()),
         "total_users": User.query.count(),
         "total_registrations": Registration.query.filter_by(status="confirmed").count(),
     }
@@ -112,7 +118,7 @@ def events():
         return redirect(url_for("admin.events"))
 
     all_events = Event.query.order_by(Event.event_date.desc()).all()
-    all_categories = Category.query.order_by(Category.name.asc()).all()
+    all_categories = tum_kategoriler()
     return render_template(
         "admin_events.html", events=all_events, categories=all_categories
     )
@@ -164,7 +170,7 @@ def edit_event(event_id):
         flash("Etkinlik başarıyla güncellendi.", "success")
         return redirect(url_for("admin.events"))
 
-    all_categories = Category.query.order_by(Category.name.asc()).all()
+    all_categories = tum_kategoriler()
     return render_template(
         "admin_edit_event.html", event=event, categories=all_categories
     )
@@ -202,15 +208,14 @@ def categories():
         name = request.form.get("name", "").strip()
         if not name:
             flash("Kategori adı boş olamaz.", "danger")
-        elif Category.query.filter_by(name=name).first():
+        elif kategori_var_mi(name):
             flash("Bu kategori zaten mevcut.", "warning")
         else:
-            db.session.add(Category(name=name))
-            db.session.commit()
+            kategori_ekle(name)
             flash("Kategori eklendi.", "success")
         return redirect(url_for("admin.categories"))
 
-    all_categories = Category.query.order_by(Category.name.asc()).all()
+    all_categories = tum_kategoriler()
     return render_template("admin_categories.html", categories=all_categories)
 
 
@@ -218,13 +223,12 @@ def categories():
 @admin_required
 def delete_category(category_id):
     """Altında etkinlik yoksa kategoriyi siler; varsa uyarı verip korur."""
-    category = db.session.get(Category, category_id)
+    category = kategori_bul(category_id)
     if category:
-        if category.events.count() > 0:
+        if category["etkinlik_sayisi"] > 0:
             flash("Bu kategoriye ait etkinlikler olduğu için silinemez.", "danger")
         else:
-            db.session.delete(category)
-            db.session.commit()
+            kategori_sil(category_id)
             flash("Kategori silindi.", "info")
     return redirect(url_for("admin.categories"))
 

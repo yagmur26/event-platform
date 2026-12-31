@@ -43,7 +43,7 @@
                 <tr>
                     <td>{{ cat.id }}</td>
                     <td>{{ cat.name }}</td>
-                   <td>{{ cat.events.count() if cat.events is defined else 0 }}</td>
+                   <td>{{ cat.etkinlik_sayisi }}</td>
                     <td class="table-actions">
                         <form action="{{ url_for('admin.delete_category', category_id=cat.id) }}" method="POST" class="confirm-delete">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
