@@ -10,7 +10,7 @@ def gecerli_email(email: str) -> bool:
     return bool(email_kontrol.match(email.strip()))
 
 
-def gecerli_sifre(sifre: str, min_length: int = 8) -> bool:
+def gecerli_sifre(sifre: str, min_length: int = 6) -> bool:
     if not sifre or not isinstance(sifre, str):
         return False
 

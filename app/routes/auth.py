@@ -54,12 +54,7 @@ def kayit():
         return redirect(url_for("auth.index", mode="kayit"))
 
     if not gecerli_sifre(sifre):
-        flash(
-            "Parola en az 8 karakter, bir büyük harf, bir küçük harf, "
-            "bir rakam ve bir özel karakter içermelidir.",
-            "danger",
-        )
-        return redirect(url_for("auth.index", mode="kayit"))
+        return redirect(url_for("auth.index", mode="kayit", sifre_hatasi=1))
 
     if not sozlesme_onay:
         flash(
