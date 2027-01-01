@@ -12,6 +12,7 @@ from flask import (
 )
 from flask_login import current_user, login_required
 
+from app.models.event import TURKIYE_SAATI
 from app.services.event_service import (
     etkinlik_filtreleme,
     tum_kategoriler,
@@ -38,13 +39,19 @@ def list_events():
         category_id=category_id,
         sort_by=sort_by,
     )
+
     kategoriler = tum_kategoriler()
-    return render_template("events.html", events=etkinlikler, categories=kategoriler)
+
+    return render_template(
+        "events.html",
+        events=etkinlikler,
+        categories=kategoriler,
+    )
 
 
 @events_bp.route("/calendar")
 def calendar():
-    today = date.today()
+    today = datetime.now(TURKIYE_SAATI).date()
     start_str = request.args.get("start", "").strip()
     end_str = request.args.get("end", "").strip()
 
@@ -82,16 +89,20 @@ def calendar():
         venue = str(
             getattr(event, "venue", None) or getattr(event, "location", None) or ""
         )
+
         if query and query not in title.lower() and query not in venue.lower():
             continue
 
         ev_dt = getattr(event, "date", None) or getattr(event, "event_date", None)
+
         if isinstance(ev_dt, datetime):
             ev_date = ev_dt.date()
             ev_time = ev_dt.strftime("%H:%M")
+
         elif isinstance(ev_dt, date):
             ev_date = ev_dt
             ev_time = str(getattr(event, "event_time", None) or "20:00")
+
         else:
             ev_date = start_date
             ev_time = "20:00"
@@ -108,9 +119,16 @@ def calendar():
         )
 
     days_payload = []
+
     for d in sorted(grouped_events.keys()):
         items = sorted(grouped_events[d], key=lambda item: item["time"])
-        days_payload.append({"date": d, "items": items})
+
+        days_payload.append(
+            {
+                "date": d,
+                "items": items,
+            }
+        )
 
     return render_template(
         "event_calendar.html",
@@ -131,8 +149,10 @@ def calendar():
 @events_bp.route("/<int:event_id>")
 def detail(event_id):
     etkinlik = yayinda_olan_etkinlikler(event_id)
+
     if not etkinlik:
         abort(404)
+
     return render_template("event_detail.html", event=etkinlik)
 
 
@@ -140,23 +160,39 @@ def detail(event_id):
 @login_required
 def checkout(event_id: int):
     etkinlik = yayinda_olan_etkinlikler(event_id)
+
     if not etkinlik:
         flash("Etkinlik bulunamadı.", "error")
         return redirect(url_for("events.list_events"))
+
+    if etkinlik.is_past:
+        flash("Tarihi geçmiş etkinlikler için bilet alınamaz.", "error")
+        return redirect(url_for("events.detail", event_id=etkinlik.id))
 
     duzen_tipi = etkinlik_duzen_tipi_al(etkinlik)
     yerler = oturma_plani_olusturma(etkinlik, layout_type=duzen_tipi)
     ana_fiyat = ana_fiyat_al(etkinlik)
 
-    bos_yer_sayisi = sum(1 for y in yerler if not y["occupied"])
-    max_tickets = min(MAKSIMUM_BILET_LIMITI, max(0, bos_yer_sayisi))
+    bos_yer_sayisi = sum(y["remaining"] for y in yerler)
+
+    max_tickets = min(
+        MAKSIMUM_BILET_LIMITI,
+        etkinlik.available_seats,
+        bos_yer_sayisi,
+    )
+
     varsayilan_ad = getattr(current_user, "full_name", None) or getattr(
-        current_user, "email", "Katılımcı"
+        current_user,
+        "email",
+        "Katılımcı",
     )
 
     if request.method == "POST":
         if max_tickets <= 0:
-            flash("Bu etkinlik için boş koltuk veya alan kalmamıştır.", "error")
+            flash(
+                "Bu etkinlik için boş koltuk veya alan kalmamıştır.",
+                "error",
+            )
             return redirect(url_for("events.checkout", event_id=etkinlik.id))
 
         try:
@@ -182,30 +218,42 @@ def checkout(event_id: int):
             )
             return redirect(url_for("events.checkout", event_id=etkinlik.id))
 
-        if duzen_tipi == "standing" and len(secilen_yerler) == 1 and kisi_sayisi > 1:
-            secilen_yerler = [secilen_yerler[0]] * kisi_sayisi
-
-        fiyat_haritasi = {y["code"].upper(): float(y["total_price"]) for y in yerler}
-        toplam_tutar = 0.0
-
         if duzen_tipi == "standing" and len(secilen_yerler) == 1:
-            birim_fiyat = fiyat_haritasi.get(secilen_yerler[0], ana_fiyat)
-            toplam_tutar = birim_fiyat * kisi_sayisi
-        else:
-            for i in range(kisi_sayisi):
-                if i < len(secilen_yerler) and secilen_yerler[i] in fiyat_haritasi:
-                    toplam_tutar += fiyat_haritasi[secilen_yerler[i]]
-                else:
-                    toplam_tutar += ana_fiyat
+            secilen_yerler = secilen_yerler * kisi_sayisi
 
-        # Ödeme ekranına seçimleri kayıpsız taşı
+        if len(secilen_yerler) != kisi_sayisi:
+            flash(
+                "Bilet sayısı ile seçilen yer sayısı eşleşmiyor.",
+                "error",
+            )
+            return redirect(url_for("events.checkout", event_id=etkinlik.id))
+
+        yer_haritasi = {y["code"].upper(): y for y in yerler}
+
+        for kod in set(secilen_yerler):
+            yer = yer_haritasi.get(kod)
+
+            if yer is None:
+                flash("Geçersiz koltuk veya bölge seçildi.", "error")
+                return redirect(url_for("events.checkout", event_id=etkinlik.id))
+
+            if secilen_yerler.count(kod) > yer["remaining"]:
+                flash("Seçilen yerde yeterli boş alan yok.", "error")
+                return redirect(url_for("events.checkout", event_id=etkinlik.id))
+
+        toplam_tutar = sum(
+            float(yer_haritasi[kod]["total_price"]) for kod in secilen_yerler
+        )
+
         pending_payloads = session.get("pending_checkouts", {})
+
         pending_payloads[str(etkinlik.id)] = {
             "ticket_count": kisi_sayisi,
             "attendees": katilimci_isimleri,
             "seats": secilen_yerler,
-            "total_amount": round(float(toplam_tutar), 2),
+            "total_amount": round(toplam_tutar, 2),
         }
+
         session["pending_checkouts"] = pending_payloads
         session.modified = True
 
@@ -218,7 +266,9 @@ def checkout(event_id: int):
         )
 
     etkinlik_tarihi = getattr(etkinlik, "date", None) or getattr(
-        etkinlik, "event_date", None
+        etkinlik,
+        "event_date",
+        None,
     )
 
     return render_template(

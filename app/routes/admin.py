@@ -1,6 +1,6 @@
 import sqlite3
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from flask import (
@@ -32,6 +32,33 @@ admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
 
 VALID_SEATING_TYPES = {"seated", "standing"}
 ALLOWED_IMAGE_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
+
+TURKIYE_SAATI = timezone(timedelta(hours=3))
+
+
+def _simdiki_zaman():
+    return datetime.now(TURKIYE_SAATI).replace(tzinfo=None)
+
+
+def _minimum_etkinlik_tarihi():
+    simdi = _simdiki_zaman()
+    sonraki_dakika = simdi.replace(second=0, microsecond=0) + timedelta(minutes=1)
+    return sonraki_dakika.isoformat(timespec="minutes")
+
+
+def _etkinlik_tarihi_dogrula(date_str):
+    try:
+        tarih = datetime.fromisoformat(date_str)
+    except ValueError as exc:
+        raise ValueError("Geçerli bir tarih ve saat giriniz.") from exc
+
+    if tarih.tzinfo is not None or ("T" not in date_str and " " not in date_str):
+        raise ValueError("Geçerli bir yerel tarih ve saat giriniz.")
+
+    if tarih <= _simdiki_zaman():
+        raise ValueError("Etkinlik tarihi ve saati gelecekte olmalıdır.")
+
+    return tarih
 
 
 def _parse_seating_type(raw_value: str | None) -> str:
@@ -140,7 +167,7 @@ def events():
             return redirect(url_for("admin.events"))
 
         try:
-            event_date = datetime.fromisoformat(date_str)
+            event_date = _etkinlik_tarihi_dogrula(date_str)
             uploaded_path = _save_uploaded_poster(image_file)
 
         except ValueError as exc:
@@ -216,6 +243,7 @@ def events():
         "admin_events.html",
         events=all_events,
         categories=all_categories,
+        minimum_tarih=_minimum_etkinlik_tarihi(),
     )
 
 
@@ -268,7 +296,7 @@ def edit_event(event_id):
             return redirect(url_for("admin.edit_event", event_id=event_id))
 
         try:
-            event_date = datetime.fromisoformat(date_str)
+            event_date = _etkinlik_tarihi_dogrula(date_str)
             uploaded_path = _save_uploaded_poster(image_file)
 
         except ValueError as exc:
@@ -354,6 +382,7 @@ def edit_event(event_id):
         "admin_edit_event.html",
         event=event,
         categories=tum_kategoriler(),
+        minimum_tarih=_minimum_etkinlik_tarihi(),
     )
 
 

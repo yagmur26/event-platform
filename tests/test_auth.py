@@ -11,9 +11,9 @@ def test_kayit_basarili_ve_ayni_kayit_engellenir(client, app):
         "/auth/kayit",
         data={
             "full_name": "Yeni Üye",
-            "phone": "0555 123 45 67",
+            "phone": "05551234567",
             "email": "yeni@example.com",
-            "sifre": "secret123",
+            "sifre": "Secret123!",
             "sozlesme_onay": "1",
         },
         follow_redirects=True,
@@ -35,9 +35,9 @@ def test_kayit_basarili_ve_ayni_kayit_engellenir(client, app):
         "/auth/kayit",
         data={
             "full_name": "Yeni Üye",
-            "phone": "0555 123 45 67",
+            "phone": "05551234567",
             "email": "yeni@example.com",
-            "sifre": "secret123",
+            "sifre": "Secret123!",
             "sozlesme_onay": "1",
         },
         follow_redirects=True,
@@ -53,7 +53,7 @@ def test_kayit_sozlesme_onaysiz_engellenir(client):
             "full_name": "Test Kullanıcı",
             "phone": "05551234567",
             "email": "onaysiz@example.com",
-            "sifre": "secret123",
+            "sifre": "Secret123!",
         },
         follow_redirects=True,
     )
@@ -70,7 +70,7 @@ def test_kayit_dogrulama_hatalari(client):
             "full_name": "A",
             "phone": "05551234567",
             "email": "ok@example.com",
-            "sifre": "secret123",
+            "sifre": "Secret123!",
             "sozlesme_onay": "1",
         },
         follow_redirects=True,
@@ -84,13 +84,13 @@ def test_kayit_dogrulama_hatalari(client):
             "full_name": "Test Kullanıcı",
             "phone": "123",
             "email": "ok@example.com",
-            "sifre": "secret123",
+            "sifre": "Secret123!",
             "sozlesme_onay": "1",
         },
         follow_redirects=True,
     )
 
-    assert "Geçerli bir telefon numarası" in res_phone.get_data(as_text=True)
+    assert "Telefon numarası 05 ile başlamalı" in (res_phone.get_data(as_text=True))
 
     res_email = client.post(
         "/auth/kayit",
@@ -98,7 +98,7 @@ def test_kayit_dogrulama_hatalari(client):
             "full_name": "Test Kullanıcı",
             "phone": "05551234567",
             "email": "gecersiz-email",
-            "sifre": "secret123",
+            "sifre": "Secret123!",
             "sozlesme_onay": "1",
         },
         follow_redirects=True,
@@ -118,7 +118,22 @@ def test_kayit_dogrulama_hatalari(client):
         follow_redirects=True,
     )
 
-    assert "en az 6 karakter" in res_pass.get_data(as_text=True)
+    assert "en az 8 karakter" in res_pass.get_data(as_text=True)
+
+    res_ozel = client.post(
+        "/auth/kayit",
+        data={
+            "full_name": "Test Kullanıcı",
+            "phone": "05551234567",
+            "email": "ok@example.com",
+            "sifre": "Secret123",
+            "sozlesme_onay": "1",
+        },
+        follow_redirects=True,
+    )
+
+    assert "özel karakter" in res_ozel.get_data(as_text=True)
+    assert User.email_ile_bul("ok@example.com") is None
 
 
 def test_giris_ve_cikis_akisi(client, app):
@@ -128,7 +143,7 @@ def test_giris_ve_cikis_akisi(client, app):
             "full_name": "Girişçi Kullanıcı",
             "phone": "05559876543",
             "email": "giris@example.com",
-            "sifre": "password123",
+            "sifre": "Password123!",
             "sozlesme_onay": "1",
         },
     )
@@ -150,7 +165,7 @@ def test_giris_ve_cikis_akisi(client, app):
         "/auth/giris",
         data={
             "email": "giris@example.com",
-            "sifre": "password123",
+            "sifre": "Password123!",
         },
         follow_redirects=True,
     )

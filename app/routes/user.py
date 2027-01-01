@@ -1,4 +1,3 @@
-import re
 import sqlite3
 
 from flask import (
@@ -21,6 +20,7 @@ from app.services.registration_service import (
     kayit_iptali,
     kullanici_kayitlari_al,
 )
+from app.utils.validators import gecerli_sifre, gecerli_telefon
 from veritabani import baglan
 
 user_bp = Blueprint("user", __name__, url_prefix="/user")
@@ -173,14 +173,13 @@ def profil():
         soyad = (request.form.get("soyad") or "").strip()
         ad_soyad = " ".join(parca for parca in (ad, soyad) if parca)
 
-        telefon_ham = (request.form.get("telefon") or "").strip()
-        telefon = "".join(ch for ch in telefon_ham if ch.isdigit())
+        telefon = (request.form.get("telefon") or "").strip()
 
         email = (request.form.get("email") or "").strip().lower()
 
-        if telefon_ham and len(telefon) != 11:
+        if telefon and not gecerli_telefon(telefon):
             flash(
-                "Telefon numarası 11 haneli olmalıdır.",
+                "Telefon numarası 05 ile başlamalı ve 11 haneli olmalıdır.",
                 "danger",
             )
             return redirect(url_for("user.profil"))
@@ -258,23 +257,10 @@ def _sifre_degistir():
         flash("Mevcut şifreniz hatalı.", "danger")
         return redirect(url_for("user.profil"))
 
-    if len(yeni_sifre) < 6:
+    if not gecerli_sifre(yeni_sifre):
         flash(
-            "Yeni şifre en az 6 karakter olmalıdır.",
-            "danger",
-        )
-        return redirect(url_for("user.profil"))
-
-    if not re.search(r"\d", yeni_sifre):
-        flash(
-            "Yeni şifre en az bir rakam içermelidir.",
-            "danger",
-        )
-        return redirect(url_for("user.profil"))
-
-    if not re.search(r"[^A-Za-z0-9]", yeni_sifre):
-        flash(
-            "Yeni şifre en az bir özel karakter içermelidir.",
+            "Yeni şifre en az 8 karakter, bir büyük harf, "
+            "bir küçük harf, bir rakam ve bir özel karakter içermelidir.",
             "danger",
         )
         return redirect(url_for("user.profil"))
