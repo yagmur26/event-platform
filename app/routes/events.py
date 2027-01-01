@@ -12,8 +12,6 @@ from flask import (
 )
 from flask_login import current_user, login_required
 
-from app.extensions import db
-from app.models.event import Event
 from app.services.event_service import (
     etkinlik_filtreleme,
     tum_kategoriler,
@@ -141,7 +139,7 @@ def detail(event_id):
 @events_bp.route("/<int:event_id>/checkout", methods=["GET", "POST"])
 @login_required
 def checkout(event_id: int):
-    etkinlik = db.session.get(Event, event_id)
+    etkinlik = yayinda_olan_etkinlikler(event_id)
     if not etkinlik:
         flash("Etkinlik bulunamadı.", "error")
         return redirect(url_for("events.list_events"))

@@ -18,11 +18,13 @@ def test_kayit_basarili_ve_ayni_kayit_engellenir(client, app):
         },
         follow_redirects=True,
     )
+
     assert res.status_code == 200
     assert "Kayıt başarılı, hoş geldiniz!" in res.get_data(as_text=True)
 
     with app.app_context():
-        kullanici = User.query.filter_by(email="yeni@example.com").first()
+        kullanici = User.email_ile_bul("yeni@example.com")
+
         assert kullanici is not None
         assert kullanici.full_name == "Yeni Üye"
         assert kullanici.phone == "05551234567"
@@ -40,6 +42,7 @@ def test_kayit_basarili_ve_ayni_kayit_engellenir(client, app):
         },
         follow_redirects=True,
     )
+
     assert "zaten kayıtlı" in dup_res.get_data(as_text=True)
 
 
@@ -54,8 +57,9 @@ def test_kayit_sozlesme_onaysiz_engellenir(client):
         },
         follow_redirects=True,
     )
-    assert "sözleşme ve politika metinlerini kabul etmelisiniz" in res.get_data(
-        as_text=True
+
+    assert "sözleşme ve politika metinlerini kabul etmelisiniz" in (
+        res.get_data(as_text=True)
     )
 
 
@@ -71,6 +75,7 @@ def test_kayit_dogrulama_hatalari(client):
         },
         follow_redirects=True,
     )
+
     assert "Ad Soyad en az 3 karakter" in res_name.get_data(as_text=True)
 
     res_phone = client.post(
@@ -84,6 +89,7 @@ def test_kayit_dogrulama_hatalari(client):
         },
         follow_redirects=True,
     )
+
     assert "Geçerli bir telefon numarası" in res_phone.get_data(as_text=True)
 
     res_email = client.post(
@@ -97,6 +103,7 @@ def test_kayit_dogrulama_hatalari(client):
         },
         follow_redirects=True,
     )
+
     assert "Geçerli bir e-posta" in res_email.get_data(as_text=True)
 
     res_pass = client.post(
@@ -110,6 +117,7 @@ def test_kayit_dogrulama_hatalari(client):
         },
         follow_redirects=True,
     )
+
     assert "en az 6 karakter" in res_pass.get_data(as_text=True)
 
 
@@ -124,21 +132,34 @@ def test_giris_ve_cikis_akisi(client, app):
             "sozlesme_onay": "1",
         },
     )
+
     client.get("/auth/cikis", follow_redirects=True)
 
     bad_login = client.post(
         "/auth/giris",
-        data={"email": "giris@example.com", "sifre": "yanlis"},
+        data={
+            "email": "giris@example.com",
+            "sifre": "yanlis",
+        },
         follow_redirects=True,
     )
+
     assert "hatalı" in bad_login.get_data(as_text=True)
 
     good_login = client.post(
         "/auth/giris",
-        data={"email": "giris@example.com", "sifre": "password123"},
+        data={
+            "email": "giris@example.com",
+            "sifre": "password123",
+        },
         follow_redirects=True,
     )
+
     assert "Başarıyla giriş yaptınız." in good_login.get_data(as_text=True)
 
-    logout_res = client.get("/auth/cikis", follow_redirects=True)
+    logout_res = client.get(
+        "/auth/cikis",
+        follow_redirects=True,
+    )
+
     assert "çıkış yaptınız" in logout_res.get_data(as_text=True)

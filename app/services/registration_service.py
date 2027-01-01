@@ -2,10 +2,10 @@ import base64
 import hashlib
 from datetime import UTC, datetime
 
-from app.extensions import db
 from app.models.event import Event
 from app.models.registration import Registration
 from app.models.user import User
+from veritabani import baglan
 
 MAKSIMUM_BILET_LIMITI = 4
 
@@ -119,22 +119,26 @@ def bilet_qr_url_al(registration: Registration) -> str:
 
 
 def kullanici_kayitlari_al(user_id: int) -> list[Registration]:
-    ##Kullanıcının kayıtlarını en yeniden eskiye sıralar.
-    sorgu = Registration.query.filter_by(user_id=user_id)
-    if hasattr(Registration, "created_at"):
-        sorgu = sorgu.order_by(Registration.created_at.desc(), Registration.id.desc())
-    else:
-        sorgu = sorgu.order_by(Registration.id.desc())
-    return sorgu.all()
+    baglanti = baglan()
+
+    try:
+        kayitlar = baglanti.execute(
+            """
+            SELECT * FROM registrations
+            WHERE user_id = ?
+            ORDER BY registered_at DESC, id DESC
+            """,
+            (user_id,),
+        ).fetchall()
+
+        return [Registration.from_row(kayit) for kayit in kayitlar]
+
+    finally:
+        baglanti.close()
 
 
 def _kalan_kontenjan_hesapla(event: Event) -> int:
-    onayli_sayisi = Registration.query.filter_by(
-        event_id=event.id,
-        status="confirmed",
-    ).count()
-    kapasite = int(getattr(event, "capacity", 0) or 0)
-    return max(0, kapasite - onayli_sayisi)
+    return event.remaining_seats
 
 
 def _etkinlik_gecmis_mi(event: Event) -> bool:
@@ -153,7 +157,7 @@ def etkinlik_rezervasyonu(
     katilimci_adi: str | None = None,
     seat_code: str | None = None,
 ):
-    ##Tekli bilet rezervasyonu oluşturur .
+    ##Tekli bilet rezervasyonu oluşturur.
     isim = (katilimci_adi or "").strip() or None
     basarili, mesaj, _ = coklu_etkinlik_rezervasyonu(
         user_id=user_id,
@@ -165,24 +169,52 @@ def etkinlik_rezervasyonu(
 
 
 def kayit_iptali(registration_id: int, user_id: int):
-    ##Kullanıcının kendi onaylı kaydını iptal eder ve koltuk/kontenjanı boşa çıkarır.
-    kayit = db.session.get(Registration, registration_id)
-    if not kayit or kayit.user_id != user_id:
-        return False, "Kayıt bulunamadı veya yetkiniz yok."
+    baglanti = baglan()
 
-    if getattr(kayit, "status", None) == "cancelled":
-        return False, "Bu bilet zaten iptal edilmiş."
+    try:
+        baglanti.execute("BEGIN IMMEDIATE")
 
-    etkinlik = getattr(kayit, "event", None) or db.session.get(Event, kayit.event_id)
-    if etkinlik and _etkinlik_gecmis_mi(etkinlik):
-        return False, "Tarihi geçmiş etkinliklerin kaydı iptal edilemez."
+        satir = baglanti.execute(
+            """
+            SELECT * FROM registrations
+            WHERE id = ? AND user_id = ?
+            """,
+            (registration_id, user_id),
+        ).fetchone()
 
-    kayit.status = "cancelled"
-    if hasattr(kayit, "seat_code"):
-        kayit.seat_code = None
+        if satir is None:
+            return False, "Kayıt bulunamadı veya yetkiniz yok."
 
-    db.session.commit()
-    return True, "Biletiniz başarıyla iptal edildi."
+        kayit = Registration.from_row(satir)
+
+        if kayit.status == "cancelled":
+            return False, "Bu bilet zaten iptal edilmiş."
+
+        etkinlik_satiri = baglanti.execute(
+            "SELECT * FROM events WHERE id = ?",
+            (kayit.event_id,),
+        ).fetchone()
+
+        etkinlik = Event.from_row(etkinlik_satiri)
+
+        if etkinlik and _etkinlik_gecmis_mi(etkinlik):
+            return False, "Tarihi geçmiş etkinliklerin kaydı iptal edilemez."
+
+        baglanti.execute(
+            """
+            UPDATE registrations
+            SET status = 'cancelled', seat_code = NULL
+            WHERE id = ? AND user_id = ?
+            """,
+            (registration_id, user_id),
+        )
+
+        baglanti.commit()
+
+        return True, "Biletiniz başarıyla iptal edildi."
+
+    finally:
+        baglanti.close()
 
 
 def coklu_etkinlik_rezervasyonu(
@@ -192,114 +224,204 @@ def coklu_etkinlik_rezervasyonu(
     secilen_yerler: list[str] | None = None,
     tahmini_toplam_tutar: float | None = None,
 ):
+    baglanti = baglan()
 
-    kullanici = db.session.get(User, user_id)
-    if not kullanici:
-        return False, "Kullanıcı bulunamadı.", []
+    try:
+        baglanti.execute("BEGIN IMMEDIATE")
 
-    etkinlik = db.session.get(Event, event_id)
-    if not etkinlik:
-        return False, "Etkinlik bulunamadı.", []
+        kullanici_satiri = baglanti.execute(
+            "SELECT * FROM users WHERE id = ?",
+            (user_id,),
+        ).fetchone()
 
-    if getattr(etkinlik, "is_published", True) is False:
-        return False, "Bu etkinlik yayında değil.", []
+        kullanici = User.from_row(kullanici_satiri)
 
-    if _etkinlik_gecmis_mi(etkinlik):
-        return False, "Tarihi geçmiş etkinlikler için bilet alınamaz.", []
+        if not kullanici:
+            return False, "Kullanıcı bulunamadı.", []
 
-    varsayilan_ad = getattr(kullanici, "full_name", None) or getattr(
-        kullanici, "email", "Katılımcı"
-    )
-    isim_listesi = [
-        (isim or "").strip() or varsayilan_ad for isim in (katilimci_isimleri or [])
-    ]
-    if not isim_listesi:
-        isim_listesi = [varsayilan_ad]
+        if not kullanici.is_active:
+            return False, "Kullanıcı hesabı pasif.", []
 
-    adet = len(isim_listesi)
-    if adet > MAKSIMUM_BILET_LIMITI:
-        return (
-            False,
-            f"Tek seferde en fazla {MAKSIMUM_BILET_LIMITI} bilet alabilirsiniz.",
-            [],
-        )
+        etkinlik_satiri = baglanti.execute(
+            "SELECT * FROM events WHERE id = ?",
+            (event_id,),
+        ).fetchone()
 
-    mevcut_kullanici_bilet_sayisi = Registration.query.filter_by(
-        user_id=kullanici.id,
-        event_id=etkinlik.id,
-        status="confirmed",
-    ).count()
-    if mevcut_kullanici_bilet_sayisi + adet > MAKSIMUM_BILET_LIMITI:
-        return (
-            False,
-            f"Bu etkinlik için en fazla {MAKSIMUM_BILET_LIMITI} adet bilet alabilirsiniz.",
-            [],
-        )
+        etkinlik = Event.from_row(etkinlik_satiri)
 
-    kalan = _kalan_kontenjan_hesapla(etkinlik)
-    if kalan <= 0:
-        return False, "Bu etkinliğin kontenjanı dolmuştur.", []
-    if kalan < adet:
-        return False, f"Yeterli boş yer yok. Kalan kontenjan: {kalan}", []
+        if not etkinlik:
+            return False, "Etkinlik bulunamadı.", []
 
-    yer_listesi = [
-        (y or "").strip().upper() for y in (secilen_yerler or []) if (y or "").strip()
-    ]
-    duzen_tipi = (getattr(etkinlik, "seating_type", None) or "seated").strip().lower()
+        if not etkinlik.is_published:
+            return False, "Bu etkinlik yayında değil.", []
 
-    if duzen_tipi == "seated" and yer_listesi:
-        onayli_kayitlar = Registration.query.filter_by(
-            event_id=etkinlik.id,
-            status="confirmed",
-        ).all()
-        mevcut_dolu = set()
-        for k in onayli_kayitlar:
-            if getattr(k, "seat_code", None):
-                for p in str(k.seat_code).split(","):
-                    if p.strip():
-                        mevcut_dolu.add(p.strip().upper())
+        if _etkinlik_gecmis_mi(etkinlik):
+            return False, "Tarihi geçmiş etkinlikler için bilet alınamaz.", []
 
-        cakisan = [y for y in yer_listesi if y in mevcut_dolu]
-        if cakisan:
-            return False, f"Seçilen koltuklar zaten dolu: {', '.join(cakisan)}", []
+        varsayilan_ad = kullanici.full_name or kullanici.email or "Katılımcı"
 
-    olusturulan_kodlar: list[str] = []
-    yeni_kayitlar: list[Registration] = []
+        isim_listesi = [
+            (isim or "").strip() or varsayilan_ad for isim in (katilimci_isimleri or [])
+        ]
 
-    for idx, katilimci_adi in enumerate(isim_listesi):
-        yer_kodu = yer_listesi[idx] if idx < len(yer_listesi) else None
-        yeni_kayit = Registration(
-            user_id=kullanici.id,
-            event_id=etkinlik.id,
-            attendee_name=katilimci_adi,
-            status="confirmed",
-        )
-        if hasattr(yeni_kayit, "seat_code"):
-            yeni_kayit.seat_code = yer_kodu
+        if not isim_listesi:
+            isim_listesi = [varsayilan_ad]
 
-        db.session.add(yeni_kayit)
-        yeni_kayitlar.append(yeni_kayit)
+        adet = len(isim_listesi)
 
-    db.session.flush()
+        if adet > MAKSIMUM_BILET_LIMITI:
+            return (
+                False,
+                f"Tek seferde en fazla {MAKSIMUM_BILET_LIMITI} bilet alabilirsiniz.",
+                [],
+            )
 
-    for idx, kayit in enumerate(yeni_kayitlar):
-        kod = bilet_kodu_olusturma(
-            registration_id=kayit.id,
-            event_id=etkinlik.id,
-            index=idx + 1,
-        )
-        if hasattr(kayit, "ticket_code") and not getattr(kayit, "ticket_code", None):
-            kayit.ticket_code = kod
-        olusturulan_kodlar.append(kod)
+        mevcut_bilet_sayisi = baglanti.execute(
+            """
+            SELECT COUNT(*) FROM registrations
+            WHERE user_id = ?
+                AND event_id = ?
+                AND status = 'confirmed'
+            """,
+            (user_id, event_id),
+        ).fetchone()[0]
 
-    db.session.commit()
+        if mevcut_bilet_sayisi + adet > MAKSIMUM_BILET_LIMITI:
+            return (
+                False,
+                f"Bu etkinlik için en fazla {MAKSIMUM_BILET_LIMITI} adet bilet alabilirsiniz.",
+                [],
+            )
 
-    detay_parcalari = [
-        f"{adet} adet bilet oluşturuldu ({', '.join(olusturulan_kodlar)})."
-    ]
-    if yer_listesi:
-        detay_parcalari.append(f"Seçilen yerler: {', '.join(yer_listesi)}.")
-    if tahmini_toplam_tutar is not None:
-        detay_parcalari.append(f"Toplam: {float(tahmini_toplam_tutar):.2f} TL")
+        onayli_sayisi = baglanti.execute(
+            """
+            SELECT COUNT(*) FROM registrations
+            WHERE event_id = ?
+                AND status = 'confirmed'
+            """,
+            (event_id,),
+        ).fetchone()[0]
 
-    return True, " ".join(detay_parcalari), olusturulan_kodlar
+        kalan = max(0, etkinlik.capacity - onayli_sayisi)
+
+        if kalan <= 0:
+            return False, "Bu etkinliğin kontenjanı dolmuştur.", []
+
+        if kalan < adet:
+            return (
+                False,
+                f"Yeterli boş yer yok. Kalan kontenjan: {kalan}",
+                [],
+            )
+
+        yer_listesi = [
+            yer.strip().upper() for yer in (secilen_yerler or []) if yer and yer.strip()
+        ]
+
+        duzen_tipi = (etkinlik.seating_type or "seated").strip().lower()
+
+        if duzen_tipi == "standing" and len(yer_listesi) == 1 and adet > 1:
+            yer_listesi = yer_listesi * adet
+
+        if yer_listesi and len(yer_listesi) != adet:
+            return (
+                False,
+                "Bilet sayısı ile seçilen yer sayısı eşleşmiyor.",
+                [],
+            )
+
+        if (
+            duzen_tipi == "seated"
+            and yer_listesi
+            and len(set(yer_listesi)) != len(yer_listesi)
+        ):
+            return (
+                False,
+                "Aynı koltuk birden fazla kez seçilemez.",
+                [],
+            )
+
+        if yer_listesi:
+            from collections import Counter
+
+            from app.services.seating_service import (
+                oturma_plani_olusturma,
+            )
+
+            yerler = oturma_plani_olusturma(
+                etkinlik,
+                layout_type=duzen_tipi,
+            )
+
+            yer_haritasi = {yer["code"].upper(): yer for yer in yerler}
+
+            secim_sayilari = Counter(yer_listesi)
+
+            for kod, secim_adedi in secim_sayilari.items():
+                yer = yer_haritasi.get(kod)
+
+                if yer is None:
+                    return (
+                        False,
+                        f"Geçersiz koltuk veya bölge: {kod}",
+                        [],
+                    )
+
+                if secim_adedi > yer["remaining"]:
+                    return (
+                        False,
+                        f"Seçilen yerde yeterli boş alan yok: {kod}",
+                        [],
+                    )
+
+        olusturulan_kodlar = []
+
+        for idx, katilimci_adi in enumerate(isim_listesi):
+            yer_kodu = yer_listesi[idx] if idx < len(yer_listesi) else None
+
+            cursor = baglanti.execute(
+                """
+                INSERT INTO registrations (
+                    user_id,
+                    event_id,
+                    attendee_name,
+                    status,
+                    seat_code
+                )
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (
+                    user_id,
+                    event_id,
+                    katilimci_adi,
+                    "confirmed",
+                    yer_kodu,
+                ),
+            )
+
+            registration_id = cursor.lastrowid
+
+            kod = bilet_kodu_olusturma(
+                registration_id=registration_id,
+                event_id=event_id,
+                index=idx + 1,
+            )
+
+            olusturulan_kodlar.append(kod)
+
+        baglanti.commit()
+
+        detay_parcalari = [
+            (f"{adet} adet bilet oluşturuldu ({', '.join(olusturulan_kodlar)}).")
+        ]
+
+        if yer_listesi:
+            detay_parcalari.append(f"Seçilen yerler: {', '.join(yer_listesi)}.")
+
+        if tahmini_toplam_tutar is not None:
+            detay_parcalari.append(f"Toplam: {float(tahmini_toplam_tutar):.2f} TL")
+
+        return True, " ".join(detay_parcalari), olusturulan_kodlar
+
+    finally:
+        baglanti.close()

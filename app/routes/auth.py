@@ -1,4 +1,5 @@
 import re
+import sqlite3
 
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import (
@@ -8,7 +9,6 @@ from flask_login import (
     logout_user,
 )
 
-from app import db
 from app.models.user import User
 from app.utils.validators import gecerli_email, gecerli_sifre
 
@@ -58,15 +58,15 @@ def kayit():
         )
         return redirect(url_for("auth.index", mode="kayit"))
 
-    if User.query.filter_by(email=email).first():
+    if User.email_ile_bul(email):
         flash("Bu e-posta adresi zaten kayıtlı.", "danger")
         return redirect(url_for("auth.index", mode="kayit"))
 
-    yeni_kullanici = User(full_name=full_name, phone=phone, email=email)
-    yeni_kullanici.set_password(sifre)
-
-    db.session.add(yeni_kullanici)
-    db.session.commit()
+    try:
+        yeni_kullanici = User.olustur(full_name, phone, email, sifre)
+    except sqlite3.Error:
+        flash("Kayıt sırasında bir hata oluştu.", "danger")
+        return redirect(url_for("auth.index", mode="kayit"))
 
     login_user(yeni_kullanici)
     flash("Kayıt başarılı, hoş geldiniz!", "success")
@@ -81,7 +81,8 @@ def giris():
     email = request.form.get("email", "").strip().lower()
     sifre = request.form.get("sifre", "")
 
-    kullanici = User.query.filter_by(email=email).first()
+    kullanici = User.email_ile_bul(email)
+
     if not kullanici or not kullanici.check_password(sifre):
         flash("E-posta veya parola hatalı.", "danger")
         return redirect(url_for("auth.index", mode="login"))
