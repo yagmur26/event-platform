@@ -1,7 +1,9 @@
-from datetime import UTC, datetime
+from datetime import datetime, timedelta, timezone
 
 from app.models.category import Category
 from veritabani import baglan
+
+TURKIYE_SAATI = timezone(timedelta(hours=3))
 
 
 class Event:
@@ -96,12 +98,12 @@ class Event:
 
     @property
     def is_past(self):
-        if self.event_date.tzinfo is None:
-            simdi = datetime.now(UTC).replace(tzinfo=None)
-        else:
-            simdi = datetime.now(UTC)
+        simdi = datetime.now(TURKIYE_SAATI)
 
-        return self.event_date < simdi
+        if self.event_date.tzinfo is None:
+            simdi = simdi.replace(tzinfo=None)
+
+        return self.event_date <= simdi
 
     @property
     def date(self):

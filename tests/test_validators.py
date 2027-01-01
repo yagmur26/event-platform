@@ -37,10 +37,10 @@ def test_gecersiz_email(email):
 @pytest.mark.parametrize(
     "sifre",
     [
-        "123456",
         "Test123!",
-        "abcdef",
-        "  123456  ",
+        "Parola123!",
+        "Yagmur2027*",
+        "Fatma1234?",
     ],
 )
 def test_gecerli_sifre(sifre):
@@ -56,6 +56,15 @@ def test_gecerli_sifre(sifre):
         "12345",
         "     ",
         "  abc  ",
+        "123456",
+        "abcdef",
+        "  123456  ",
+        "12345678",
+        "Test1234",
+        "test1234!",
+        "TEST1234!",
+        "TestTest!",
+        "Test1!",
     ],
 )
 def test_gecersiz_sifre(sifre):
@@ -63,5 +72,5 @@ def test_gecersiz_sifre(sifre):
 
 
 def test_ozel_minimum_sifre_uzunlugu():
-    assert gecerli_sifre("12345678", min_length=8) is True
-    assert gecerli_sifre("1234567", min_length=8) is False
+    assert gecerli_sifre("Abcdefgh1!", min_length=10) is True
+    assert gecerli_sifre("Abcdefg1!", min_length=10) is False

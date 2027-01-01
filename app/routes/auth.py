@@ -1,4 +1,3 @@
-import re
 import sqlite3
 
 from flask import Blueprint, flash, redirect, render_template, request, url_for
@@ -10,7 +9,11 @@ from flask_login import (
 )
 
 from app.models.user import User
-from app.utils.validators import gecerli_email, gecerli_sifre
+from app.utils.validators import (
+    gecerli_email,
+    gecerli_sifre,
+    gecerli_telefon,
+)
 
 auth_bp = Blueprint("auth", __name__, url_prefix="/auth")
 
@@ -30,7 +33,7 @@ def kayit():
         return redirect(url_for("main.index"))
 
     full_name = request.form.get("full_name", "").strip()
-    phone = re.sub(r"\D+", "", request.form.get("phone", "").strip())
+    phone = request.form.get("phone", "").strip()
     email = request.form.get("email", "").strip().lower()
     sifre = request.form.get("sifre", "")
     sozlesme_onay = request.form.get("sozlesme_onay")
@@ -39,8 +42,11 @@ def kayit():
         flash("Ad Soyad en az 3 karakter olmalıdır.", "danger")
         return redirect(url_for("auth.index", mode="kayit"))
 
-    if not (10 <= len(phone) <= 15):
-        flash("Geçerli bir telefon numarası giriniz.", "danger")
+    if not gecerli_telefon(phone):
+        flash(
+            "Telefon numarası 05 ile başlamalı ve 11 haneli olmalıdır.",
+            "danger",
+        )
         return redirect(url_for("auth.index", mode="kayit"))
 
     if not gecerli_email(email):
@@ -48,7 +54,11 @@ def kayit():
         return redirect(url_for("auth.index", mode="kayit"))
 
     if not gecerli_sifre(sifre):
-        flash("Parola en az 6 karakter olmalıdır.", "danger")
+        flash(
+            "Parola en az 8 karakter, bir büyük harf, bir küçük harf, "
+            "bir rakam ve bir özel karakter içermelidir.",
+            "danger",
+        )
         return redirect(url_for("auth.index", mode="kayit"))
 
     if not sozlesme_onay:

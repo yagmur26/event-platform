@@ -40,12 +40,18 @@
                         name="telefon"
                         type="tel"
                         value="{{ current_user.phone or '' }}"
-                        placeholder="05xxxxxxxxx"
+                        placeholder="05XXXXXXXXX"
+                        autocomplete="tel"
                         inputmode="numeric"
+                        minlength="11"
                         maxlength="11"
                         pattern="05[0-9]{9}"
-                        oninput="this.value = this.value.replace(/\D/g, '').slice(0, 11)"
+                        title="Telefon numarası 05 ile başlamalı ve 11 haneli olmalıdır."
+                        oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 11)"
                     >
+                    <small style="color: #64748b;">
+                        Telefon numarası 05 ile başlamalı ve 11 haneli olmalıdır.
+                    </small>
                 </div>
 
                 <button type="submit" class="btn btn-primary">Bilgileri Kaydet</button>
@@ -60,7 +66,13 @@
                 <div class="form-row">
                     <label for="mevcut_sifre">Mevcut Şifre</label>
                     <div class="password-input-wrap">
-                        <input id="mevcut_sifre" name="mevcut_sifre" type="password" required>
+                        <input
+                            id="mevcut_sifre"
+                            name="mevcut_sifre"
+                            type="password"
+                            autocomplete="current-password"
+                            required
+                        >
                         <button
                             type="button"
                             class="password-toggle-btn"
@@ -85,7 +97,14 @@
                 <div class="form-row">
                     <label for="yeni_sifre">Yeni Şifre</label>
                     <div class="password-input-wrap">
-                        <input id="yeni_sifre" name="yeni_sifre" type="password" minlength="6" required>
+                        <input
+                            id="yeni_sifre"
+                            name="yeni_sifre"
+                            type="password"
+                            autocomplete="new-password"
+                            minlength="8"
+                            required
+                        >
                         <button
                             type="button"
                             class="password-toggle-btn"
@@ -105,12 +124,24 @@
                             </svg>
                         </button>
                     </div>
+                    <small style="color: #64748b;">
+                        Şifreniz en az 8 karakter, bir büyük harf,
+                        bir küçük harf, bir rakam ve bir özel karakter
+                        içermelidir.
+                    </small>
                 </div>
 
                 <div class="form-row">
                     <label for="yeni_sifre_tekrar">Yeni Şifre (Tekrar)</label>
                     <div class="password-input-wrap">
-                        <input id="yeni_sifre_tekrar" name="yeni_sifre_tekrar" type="password" minlength="6" required>
+                        <input
+                            id="yeni_sifre_tekrar"
+                            name="yeni_sifre_tekrar"
+                            type="password"
+                            autocomplete="new-password"
+                            minlength="8"
+                            required
+                        >
                         <button
                             type="button"
                             class="password-toggle-btn"

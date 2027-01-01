@@ -47,7 +47,7 @@
                     <input type="text" id="katilimci_adi" name="katilimci_adi" value="{{ katilimci_adi }}" required>
                 </div>
 
-                {% if event.price and event.price > 0 %}
+                {% if payment_amount > 0 %}
                     <div class="form-group">
                         <label for="card_holder">Kart Üzerindeki Ad Soyad</label>
                         <input type="text" id="card_holder" name="card_holder"
@@ -82,7 +82,7 @@
                     </div>
 
                     <button type="submit" class="btn btn-primary btn-block payment-submit">
-                        🔒 {{ "%.2f"|format(event.price) }} ₺ Öde ve Bileti Oluştur
+                    🔒 {{ "%.2f"|format(payment_amount) }} ₺ Öde ve Bileti Oluştur
                     </button>
                 {% else %}
                     <div class="free-event-notice">
@@ -105,17 +105,25 @@
             </div>
             <div class="summary-totals">
                 <div class="summary-line">
-                    <span>Bilet Adedi</span>
-                    <span>1 Adet</span>
-                </div>
+    <span>Bilet Adedi</span>
+    <span>
+        {{ checkout_selection.attendees|length if checkout_selection and checkout_selection.attendees else 1 }} Adet
+    </span>
+</div>
                 <div class="summary-line">
                     <span>Hizmet Bedeli</span>
                     <span>0.00 ₺</span>
                 </div>
                 <div class="summary-line total">
-                    <span>Toplam Tutar</span>
-                    <span>{% if event.price and event.price > 0 %}{{ "%.2f"|format(event.price) }} ₺{% else %}Ücretsiz{% endif %}</span>
-                </div>
+    <span>Toplam Tutar</span>
+    <span>
+        {% if payment_amount > 0 %}
+            {{ "%.2f"|format(payment_amount) }} ₺
+        {% else %}
+            Ücretsiz
+        {% endif %}
+    </span>
+</div>
             </div>
         </aside>
     </div>

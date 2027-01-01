@@ -1,13 +1,19 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from flask import session
 from flask_login import login_user
 from werkzeug.security import generate_password_hash
 
-from app.models.event import Event
+from app.models.event import TURKIYE_SAATI, Event
 from app.models.registration import Registration
 from app.models.user import User
 from veritabani import baglan
+
+
+def _test_tarihi(gun):
+    return (datetime.now(TURKIYE_SAATI) + timedelta(days=gun)).strftime(
+        "%Y-%m-%dT%H:%M"
+    )
 
 
 def _sorgula(sorgu, parametreler=()):
@@ -53,7 +59,11 @@ def _kullanici_olustur(ad, email, is_admin=False):
 
 
 def _login_user(client, email, is_admin=False):
-    user = _kullanici_olustur("Test Kullanıcısı", email, is_admin)
+    user = _kullanici_olustur(
+        "Test Kullanıcısı",
+        email,
+        is_admin,
+    )
 
     with client.application.test_request_context():
         login_user(user)
@@ -103,6 +113,7 @@ def test_admin_dashboard_and_categories_crud(client):
     _login_user(client, "admin@example.com", is_admin=True)
 
     res_dash = client.get("/admin/")
+
     assert res_dash.status_code == 200
     assert "Genel Bakış" in res_dash.get_data(as_text=True)
 
@@ -149,7 +160,6 @@ def test_admin_categories_edge_cases(client):
         is_admin=True,
     )
 
-    # Boş kategori adı kabul edilmemeli.
     res_empty = client.post(
         "/admin/categories",
         data={"name": "  "},
@@ -161,7 +171,6 @@ def test_admin_categories_edge_cases(client):
 
     assert _sorgula("SELECT COUNT(*) FROM categories")[0] == 0
 
-    # Aynı isimle ikinci kategori oluşturulmamalı.
     client.post(
         "/admin/categories",
         data={"name": "Tiyatro"},
@@ -179,7 +188,6 @@ def test_admin_categories_edge_cases(client):
 
     assert _sorgula("SELECT COUNT(*) FROM categories")[0] == 1
 
-    # Olmayan kategoriyi silme.
     res_missing = client.post(
         "/admin/categories/delete/9999",
         follow_redirects=True,
@@ -197,7 +205,6 @@ def test_admin_events_create_and_delete(client):
 
     assert client.get("/admin/events").status_code == 200
 
-    # Eksik bilgilerle etkinlik oluşturulmamalı.
     res_invalid = client.post(
         "/admin/events",
         data={"title": ""},
@@ -205,22 +212,36 @@ def test_admin_events_create_and_delete(client):
     )
 
     assert res_invalid.status_code == 200
-
     assert _sorgula("SELECT COUNT(*) FROM events")[0] == 0
 
-    # Geçerli bilgilerle etkinlik oluşturma.
+    etkinlik_verisi = {
+        "title": "Jazz Akşamı",
+        "location": "Kadıköy Sahne",
+        "date": _test_tarihi(-1),
+        "price": "300",
+        "capacity": "120",
+        "category_id": kategori_id,
+        "description": "Canlı caz performansı",
+        "image_url": "https://example.com/caz-muzik.jpg",
+    }
+
+    # Geçmiş tarihli etkinlik oluşturulamaz.
+    res_past = client.post(
+        "/admin/events",
+        data=etkinlik_verisi,
+        follow_redirects=True,
+    )
+
+    assert res_past.status_code == 200
+    assert "gelecekte olmalıdır" in res_past.get_data(as_text=True)
+    assert _sorgula("SELECT COUNT(*) FROM events")[0] == 0
+
+    # Gelecek tarihli etkinlik oluşturulabilir.
+    etkinlik_verisi["date"] = _test_tarihi(10)
+
     res_create = client.post(
         "/admin/events",
-        data={
-            "title": "Jazz Akşamı",
-            "location": "Kadıköy Sahne",
-            "date": "2027-05-15T20:00",
-            "price": "300",
-            "capacity": "120",
-            "category_id": kategori_id,
-            "description": "Canlı caz performansı",
-            "image_url": "https://example.com/caz-muzik.jpg",
-        },
+        data=etkinlik_verisi,
         follow_redirects=True,
     )
 
@@ -240,7 +261,6 @@ def test_admin_events_create_and_delete(client):
     assert event.capacity == 120
     assert event.is_published is True
 
-    # Olmayan etkinliği silme.
     res_missing = client.post(
         "/admin/events/delete/9999",
         follow_redirects=True,
@@ -248,7 +268,6 @@ def test_admin_events_create_and_delete(client):
 
     assert res_missing.status_code == 200
 
-    # Mevcut etkinliği silme.
     res_del = client.post(
         f"/admin/events/delete/{event.id}",
         follow_redirects=True,
@@ -297,7 +316,6 @@ def test_admin_toggle_user_status(client):
 
     assert target.is_active is (not initial_status)
 
-    # Admin kendi hesabını pasif yapamamalı.
     client.post(
         f"/admin/users/toggle/{admin.id}",
         follow_redirects=True,
@@ -307,7 +325,6 @@ def test_admin_toggle_user_status(client):
 
     assert admin.is_active is True
 
-    # Olmayan kullanıcı için işlem yapılması.
     res_missing = client.post(
         "/admin/users/toggle/9999",
         follow_redirects=True,
@@ -332,7 +349,7 @@ def test_admin_edit_and_toggle_publish_event(client):
         data={
             "title": "Eski Başlık",
             "location": "Ankara",
-            "date": "2027-06-01T19:00",
+            "date": _test_tarihi(10),
             "price": "150",
             "capacity": "80",
             "category_id": kategori_id,
@@ -350,7 +367,6 @@ def test_admin_edit_and_toggle_publish_event(client):
 
     event = Event.from_row(kayit)
 
-    # Düzenleme sayfasına erişim.
     assert client.get(f"/admin/events/edit/{event.id}").status_code == 200
 
     assert (
@@ -361,13 +377,12 @@ def test_admin_edit_and_toggle_publish_event(client):
         == 200
     )
 
-    # Eksik bilgilerle güncelleme yapılmamalı.
     res_bad = client.post(
         f"/admin/events/edit/{event.id}",
         data={
             "title": "",
             "location": "İzmir",
-            "date": "2027-06-10T21:00",
+            "date": _test_tarihi(15),
         },
         follow_redirects=True,
     )
@@ -375,20 +390,42 @@ def test_admin_edit_and_toggle_publish_event(client):
     assert res_bad.status_code == 200
 
     event = Event.id_ile_bul(event.id)
+
+    assert event.title == "Eski Başlık"
+
+    eski_tarih = event.event_date
+
+    etkinlik_verisi = {
+        "title": "Güncel Başlık",
+        "location": "İzmir",
+        "date": _test_tarihi(-1),
+        "price": "220",
+        "capacity": "100",
+        "category_id": kategori_id,
+        "description": "Güncel Açıklama",
+    }
+
+    # Etkinliğin tarihi geçmiş bir tarihle değiştirilemez.
+    res_past = client.post(
+        f"/admin/events/edit/{event.id}",
+        data=etkinlik_verisi,
+        follow_redirects=True,
+    )
+
+    assert res_past.status_code == 200
+    assert "gelecekte olmalıdır" in res_past.get_data(as_text=True)
+
+    event = Event.id_ile_bul(event.id)
+
+    assert event.event_date == eski_tarih
     assert event.title == "Eski Başlık"
 
     # Geçerli bilgilerle güncelleme.
+    etkinlik_verisi["date"] = _test_tarihi(15)
+
     res_edit = client.post(
         f"/admin/events/edit/{event.id}",
-        data={
-            "title": "Güncel Başlık",
-            "location": "İzmir",
-            "date": "2027-06-10T21:00",
-            "price": "220",
-            "capacity": "100",
-            "category_id": kategori_id,
-            "description": "Güncel Açıklama",
-        },
+        data=etkinlik_verisi,
         follow_redirects=True,
     )
 
@@ -402,7 +439,6 @@ def test_admin_edit_and_toggle_publish_event(client):
     assert event.capacity == 100
     assert event.is_published is False
 
-    # Etkinliği yeniden yayınlama.
     client.post(
         f"/admin/events/toggle-publish/{event.id}",
         follow_redirects=True,
@@ -429,7 +465,7 @@ def test_admin_prevent_deleting_category_with_events(client):
         data={
             "title": "Kategori Etkinliği",
             "location": "Bursa",
-            "date": "2027-07-01T20:00",
+            "date": _test_tarihi(20),
             "price": "100",
             "capacity": "50",
             "category_id": kategori_id,
@@ -487,7 +523,7 @@ def test_admin_participants_list_and_cancel(client):
             "Yazılım Zirvesi",
             "Zirve Açıklaması",
             "İstanbul",
-            datetime(2027, 8, 1, 10, 0).isoformat(),
+            _test_tarihi(30),
             0,
             200,
             kategori_id,

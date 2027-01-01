@@ -73,7 +73,10 @@ def test_profil_hatali_telefon_engellenir(client, sample_user):
     )
 
     assert resp.status_code == 200
-    assert "Telefon numarası 11 haneli olmalıdır.".encode() in resp.data
+    assert "Telefon numarası 05 ile başlamalı".encode() in resp.data
+
+    guncel = User.id_ile_bul(sample_user.id)
+    assert guncel.phone == sample_user.phone
 
 
 def test_profil_cakisan_email_engellenir(client, sample_user, admin_user):
@@ -128,7 +131,10 @@ def test_sifre_degistirme_rakamsiz_engellenir(client, sample_user):
     )
 
     assert resp.status_code == 200
-    assert "Yeni şifre en az bir rakam içermelidir.".encode() in resp.data
+    assert b"bir rakam" in resp.data
+
+    guncel = User.id_ile_bul(sample_user.id)
+    assert guncel.check_password("Test1234!")
 
 
 def test_sifre_degistirme_ozel_karaktersiz_engellenir(client, sample_user):
@@ -146,7 +152,10 @@ def test_sifre_degistirme_ozel_karaktersiz_engellenir(client, sample_user):
     )
 
     assert resp.status_code == 200
-    assert "Yeni şifre en az bir özel karakter içermelidir.".encode() in resp.data
+    assert "özel karakter".encode() in resp.data
+
+    guncel = User.id_ile_bul(sample_user.id)
+    assert guncel.check_password("Test1234!")
 
 
 def test_sifre_degistirme_basarili(client, sample_user):
