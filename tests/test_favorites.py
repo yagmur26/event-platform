@@ -1,65 +1,108 @@
 from datetime import UTC, datetime, timedelta
 
-from app.extensions import db
 from app.models.category import Category
 from app.models.event import Event
-from app.models.favorite import Favorite
 from app.models.user import User
+from veritabani import baglan
 
 
 def _kullanici_olustur(
-    email: str = "test@example.com",
-    password: str = "secret123",
-    full_name: str = "Test Kullanıcı",
-) -> User:
-    user = User(email=email, full_name=full_name)
-    if hasattr(user, "set_password"):
-        user.set_password(password)
-    else:
-        user.password_hash = password
-    db.session.add(user)
-    db.session.commit()
-    return user
+    email="test@example.com",
+    password="secret123",
+    full_name="Test Kullanıcı",
+):
+    return User.olustur(full_name, "05551234567", email, password)
 
 
-def _kategori_olustur(name: str = "Genel") -> Category:
-    category = Category.query.filter_by(name=name).first()
-    if category is None:
-        category = Category(name=name)
-        db.session.add(category)
-        db.session.commit()
-    return category
+def _kategori_olustur(name="Genel"):
+    baglanti = baglan()
+
+    try:
+        kategori = baglanti.execute(
+            "SELECT id FROM categories WHERE name = ?",
+            (name,),
+        ).fetchone()
+
+        if kategori is None:
+            cursor = baglanti.execute(
+                "INSERT INTO categories (name) VALUES (?)",
+                (name,),
+            )
+
+            kategori_id = cursor.lastrowid
+            baglanti.commit()
+
+        else:
+            kategori_id = kategori["id"]
+
+    finally:
+        baglanti.close()
+
+    return Category.id_ile_bul(kategori_id)
 
 
-def _etkinlik_olustur(title: str = "Konser Etkinliği") -> Event:
+def _etkinlik_olustur(title="Konser Etkinliği"):
     category = _kategori_olustur()
-    event_kwargs = {
-        "title": title,
-        "description": f"{title} açıklaması",
-        "location": "Antalya",
-        "price": 150.0,
-        "category_id": category.id,
-    }
     target_dt = datetime.now(UTC) + timedelta(days=7)
 
-    for attr in ("event_date", "start_date", "starts_at", "datetime"):
-        if hasattr(Event, attr) and not isinstance(getattr(Event, attr), property):
-            event_kwargs[attr] = target_dt
-            break
+    baglanti = baglan()
 
-    if hasattr(Event, "capacity"):
-        event_kwargs["capacity"] = 100
+    try:
+        cursor = baglanti.execute(
+            """
+            INSERT INTO events (
+                title, description, location,
+                event_date, price, capacity,
+                category_id, is_published
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, 1)
+            """,
+            (
+                title,
+                f"{title} açıklaması",
+                "Antalya",
+                target_dt.isoformat(),
+                150.0,
+                100,
+                category.id,
+            ),
+        )
 
-    if hasattr(Event, "is_published"):
-        event_kwargs["is_published"] = True
+        etkinlik_id = cursor.lastrowid
+        baglanti.commit()
 
-    event = Event(**event_kwargs)
-    db.session.add(event)
-    db.session.commit()
-    return event
+    finally:
+        baglanti.close()
+
+    return Event.id_ile_bul(etkinlik_id)
 
 
-def _giris_yap(client, email: str = "test@example.com", password: str = "secret123"):
+def _favori_sayisi(event_id, user_id=None):
+    baglanti = baglan()
+
+    try:
+        sorgu = """
+            SELECT COUNT(*) FROM favorites
+            WHERE event_id = ?
+        """
+
+        parametreler = [event_id]
+
+        if user_id is not None:
+            sorgu += " AND user_id = ?"
+            parametreler.append(user_id)
+
+        return baglanti.execute(sorgu, parametreler).fetchone()[0]
+
+    finally:
+        baglanti.close()
+
+
+def _giris_yap(
+    client,
+    email="test@example.com",
+    password="secret123",
+):
     return client.post(
         "/auth/giris",
         data={"email": email, "sifre": password},
@@ -72,52 +115,77 @@ def test_misafir_favori_degistirme_giris_sayfasina_yonlendirir(app, client):
         event = _etkinlik_olustur()
         event_id = event.id
 
-    response = client.post(f"/user/favori/{event_id}", follow_redirects=False)
+    response = client.post(
+        f"/user/favori/{event_id}",
+        follow_redirects=False,
+    )
 
     assert response.status_code == 302
+
     location = response.headers["Location"].lower()
+
     assert "/auth/" in location
     assert "next=" in location
 
     with app.app_context():
-        assert Favorite.query.filter_by(event_id=event_id).count() == 0
+        assert _favori_sayisi(event_id) == 0
 
 
 def test_giris_yapmis_kullanici_favori_ekler_ve_cikarir(app, client):
     with app.app_context():
         user = _kullanici_olustur()
         event = _etkinlik_olustur("Tiyatro Gecesi")
+
         user_id = user.id
         event_id = event.id
 
     login_res = _giris_yap(client)
+
     assert login_res.status_code == 302
     assert "/auth" not in login_res.headers.get("Location", "")
 
-    res_add = client.post(f"/user/favori/{event_id}", follow_redirects=False)
-    assert res_add.status_code == 302
-    with app.app_context():
-        assert Favorite.query.filter_by(user_id=user_id, event_id=event_id).count() == 1
+    res_add = client.post(
+        f"/user/favori/{event_id}",
+        follow_redirects=False,
+    )
 
-    res_remove = client.post(f"/user/favori/{event_id}", follow_redirects=False)
-    assert res_remove.status_code == 302
+    assert res_add.status_code == 302
+
     with app.app_context():
-        assert Favorite.query.filter_by(user_id=user_id, event_id=event_id).count() == 0
+        assert _favori_sayisi(event_id, user_id) == 1
+
+    res_remove = client.post(
+        f"/user/favori/{event_id}",
+        follow_redirects=False,
+    )
+
+    assert res_remove.status_code == 302
+
+    with app.app_context():
+        assert _favori_sayisi(event_id, user_id) == 0
 
 
 def test_favoriler_sayfasi_eklenen_etkinligi_listeler(app, client):
     with app.app_context():
         _kullanici_olustur()
+
         event = _etkinlik_olustur("Açık Hava Festivali")
+
         event_id = event.id
 
     login_res = _giris_yap(client)
+
     assert login_res.status_code == 302
     assert "/auth" not in login_res.headers.get("Location", "")
 
-    toggle_res = client.post(f"/user/favori/{event_id}", follow_redirects=False)
+    toggle_res = client.post(
+        f"/user/favori/{event_id}",
+        follow_redirects=False,
+    )
+
     assert toggle_res.status_code == 302
 
     response = client.get("/user/favoriler")
+
     assert response.status_code == 200
-    assert "Açık Hava Festivali".encode() in response.data
+    assert "Açık Hava Festivali" in response.get_data(as_text=True)

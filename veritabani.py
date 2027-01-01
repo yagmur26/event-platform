@@ -1,4 +1,4 @@
-"""SQLite veritabani baglantisi ve tablolari."""
+"""SQLite veritabanı bağlantısı ve tabloları."""
 
 import sqlite3
 
@@ -67,16 +67,35 @@ TABLOLAR = [
 
 
 def baglan():
-    """Veritabanina yeni bir baglanti acar."""
-    baglanti = sqlite3.connect(current_app.config["VERITABANI"])
+    """Veritabanına yeni bir bağlantı açar."""
+
+    baglanti = sqlite3.connect(
+        current_app.config["VERITABANI"],
+        timeout=10,
+    )
+
     baglanti.row_factory = sqlite3.Row
+    baglanti.execute("PRAGMA foreign_keys = ON")
+
     return baglanti
 
 
 def tablolari_olustur():
-    """Eksik tablolari olusturur, var olan verileri silmez."""
+    """Eksik tabloları oluşturur, mevcut verileri silmez."""
+
     baglanti = baglan()
-    for sorgu in TABLOLAR:
-        baglanti.execute(sorgu)
-    baglanti.commit()
-    baglanti.close()
+
+    try:
+        baglanti.execute("BEGIN")
+
+        for sorgu in TABLOLAR:
+            baglanti.execute(sorgu)
+
+        baglanti.commit()
+
+    except sqlite3.Error:
+        baglanti.rollback()
+        raise
+
+    finally:
+        baglanti.close()

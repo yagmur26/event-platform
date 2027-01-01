@@ -1,79 +1,115 @@
 from datetime import UTC, datetime
 
-from app.extensions import db
+from app.models.category import Category
+from veritabani import baglan
 
 
-class Event(db.Model):
-    __tablename__ = "events"
+class Event:
+    def __init__(self, row):
+        self.id = row["id"]
+        self.title = row["title"]
+        self.description = row["description"]
+        self.event_date = datetime.fromisoformat(row["event_date"])
+        self.location = row["location"]
+        self.capacity = row["capacity"]
+        self.price = row["price"]
+        self.image_filename = row["image_filename"]
+        self.is_published = bool(row["is_published"])
+        self.is_featured = bool(row["is_featured"])
+        self.created_at = row["created_at"]
+        self.seating_type = row["seating_type"]
+        self.category_id = row["category_id"]
 
-    id = db.Column(db.Integer, primary_key=True)
-    title = db.Column(db.String(200), nullable=False)
-    description = db.Column(db.Text, nullable=False)
-    event_date = db.Column(db.DateTime, nullable=False, index=True)
-    location = db.Column(db.String(200), nullable=False)
-    capacity = db.Column(db.Integer, nullable=False)
-    price = db.Column(db.Float, nullable=False, default=0.0)
-    image_filename = db.Column(
-        db.String(255), nullable=True, default="default_event.jpg"
-    )
-    is_published = db.Column(db.Boolean, nullable=False, default=True)
-    is_featured = db.Column(db.Boolean, nullable=False, default=False)
-    created_at = db.Column(db.DateTime, default=lambda: datetime.now(UTC))
-    seating_type = db.Column(db.String(20), nullable=False, default="seated")
+    @classmethod
+    def from_row(cls, row):
+        return cls(row) if row is not None else None
 
-    category_id = db.Column(db.Integer, db.ForeignKey("categories.id"), nullable=False)
-    category = db.relationship("Category", back_populates="events")
-
-    registrations = db.relationship(
-        "Registration",
-        back_populates="event",
-        cascade="all, delete-orphan",
-        lazy="dynamic",
-    )
+    @classmethod
+    def id_ile_bul(cls, event_id):
+        baglanti = baglan()
+        try:
+            row = baglanti.execute(
+                "SELECT * FROM events WHERE id = ?",
+                (event_id,),
+            ).fetchone()
+            return cls.from_row(row)
+        finally:
+            baglanti.close()
 
     @property
-    def image_url(self) -> str:
+    def category(self):
+        return Category.id_ile_bul(self.category_id)
+
+    @property
+    def registrations(self):
+        from app.models.registration import Registration
+
+        baglanti = baglan()
+        try:
+            rows = baglanti.execute(
+                "SELECT * FROM registrations WHERE event_id = ?",
+                (self.id,),
+            ).fetchall()
+            return [Registration.from_row(row) for row in rows]
+        finally:
+            baglanti.close()
+
+    @property
+    def image_url(self):
         raw = (self.image_filename or "").strip()
+
         if not raw or raw == "default_event.jpg":
             return "/static/images/default-event.jpg"
+
         if raw.startswith(("http://", "https://", "/")):
             return raw
+
         return f"/static/{raw.lstrip('/')}"
 
     @property
-    def is_free(self) -> bool:
+    def is_free(self):
         return self.price == 0 or self.price is None
 
     @property
-    def confirmed_count(self) -> int:
-        return self.registrations.filter_by(status="confirmed").count()
+    def confirmed_count(self):
+        baglanti = baglan()
+        try:
+            sonuc = baglanti.execute(
+                """
+                SELECT COUNT(*) FROM registrations
+                WHERE event_id = ? AND status = 'confirmed'
+                """,
+                (self.id,),
+            ).fetchone()
+
+            return sonuc[0]
+        finally:
+            baglanti.close()
 
     @property
-    def remaining_seats(self) -> int:
+    def remaining_seats(self):
         return max(0, self.capacity - self.confirmed_count)
 
     @property
-    def is_full(self) -> bool:
+    def is_full(self):
         return self.remaining_seats <= 0
 
     @property
-    def is_past(self) -> bool:
-        now = datetime.now(UTC).replace(tzinfo=None)
-        event_dt = (
-            self.event_date.replace(tzinfo=None)
-            if self.event_date.tzinfo
-            else self.event_date
-        )
-        return event_dt < now
+    def is_past(self):
+        if self.event_date.tzinfo is None:
+            simdi = datetime.now(UTC).replace(tzinfo=None)
+        else:
+            simdi = datetime.now(UTC)
+
+        return self.event_date < simdi
 
     @property
     def date(self):
         return self.event_date
 
     @property
-    def available_seats(self) -> int:
-        confirmed_count = sum(1 for r in self.registrations if r.status == "confirmed")
-        return max(0, self.capacity - confirmed_count)
+    def available_seats(self):
+        return self.remaining_seats
 
-    def __repr__(self) -> str:
+    def __repr__(self):
         return f"<Event {self.title}>"

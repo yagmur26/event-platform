@@ -7,7 +7,7 @@ Flask kullanılarak geliştirilen etkinlik ve organizasyon platformu.
 - Python
 - Flask
 - SQLite
-- SQLAlchemy
+- SQLite (Python sqlite3)
 - HTML
 - CSS
 - JavaScript

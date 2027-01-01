@@ -9,15 +9,26 @@ env/
 
 # Gizli bilgiler
 .env
+.env.*
+!.env.example
 
 # Veritabanı
 instance/*
-!instance/.gitkeep
 *.db
+*.db-*
+*.db.bak
+*.sqlite
+*.sqlite3
 
-# Test dosyaları
+# Paylaşılacak veritabanı
+!instance/.gitkeep
+!instance/event_platform.db
+
+# Test ve kod kalite dosyaları
 .pytest_cache/
+.ruff_cache/
 .coverage
+.coverage.*
 htmlcov/
 
 # Kod editörleri
@@ -27,7 +38,3 @@ htmlcov/
 # İşletim sistemi
 .DS_Store
 Thumbs.db
-
-
-
-#GİTHUBA GÖNDERMEYECEGİM DOSYALAR

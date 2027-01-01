@@ -2,8 +2,6 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from app.extensions import db
-from app.models.category import Category
 from app.models.event import Event
 from app.models.registration import Registration
 from app.models.user import User
@@ -18,18 +16,32 @@ from app.services.seating_service import (
     etkinlik_duzen_tipi_al,
     oturma_plani_olusturma,
 )
+from veritabani import baglan
 
 
-def _varsayilan_kategori_id() -> int | None:
-    if not hasattr(Event, "category_id"):
-        return None
-    mevcut = Category.query.first()
-    if mevcut:
-        return mevcut.id
-    kat = Category(name="Genel Etkinlik")
-    db.session.add(kat)
-    db.session.flush()
-    return kat.id
+def _varsayilan_kategori_id():
+    baglanti = baglan()
+
+    try:
+        mevcut = baglanti.execute(
+            "SELECT id FROM categories ORDER BY id LIMIT 1"
+        ).fetchone()
+
+        if mevcut is not None:
+            return mevcut["id"]
+
+        cursor = baglanti.execute(
+            "INSERT INTO categories (name) VALUES (?)",
+            ("Genel Etkinlik",),
+        )
+
+        kategori_id = cursor.lastrowid
+        baglanti.commit()
+
+        return kategori_id
+
+    finally:
+        baglanti.close()
 
 
 def _etkinlik_olustur(
@@ -40,64 +52,78 @@ def _etkinlik_olustur(
     seating_type: str,
     days_offset: int = 10,
 ) -> Event:
+
     dt = datetime.now(UTC).replace(tzinfo=None) + timedelta(days=days_offset)
-    kwargs: dict = {
-        "title": title,
-        "location": location,
-        "capacity": capacity,
-    }
 
-    if hasattr(Event, "description"):
-        kwargs["description"] = f"{title} açıklaması"
+    kategori_id = _varsayilan_kategori_id()
 
-    kat_id = _varsayilan_kategori_id()
-    if kat_id is not None:
-        kwargs["category_id"] = kat_id
+    baglanti = baglan()
 
-    if hasattr(Event, "price"):
-        kwargs["price"] = price
-    elif hasattr(Event, "base_price"):
-        kwargs["base_price"] = price
-    elif hasattr(Event, "ticket_price"):
-        kwargs["ticket_price"] = price
+    try:
+        cursor = baglanti.execute(
+            """
+            INSERT INTO events (
+                title,
+                description,
+                location,
+                capacity,
+                price,
+                event_date,
+                category_id,
+                seating_type,
+                is_published,
+                created_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, CURRENT_TIMESTAMP)
+            """,
+            (
+                title,
+                f"{title} açıklaması",
+                location,
+                capacity,
+                price,
+                dt.isoformat(),
+                kategori_id,
+                seating_type,
+            ),
+        )
 
-    if hasattr(Event, "event_date"):
-        kwargs["event_date"] = dt
-    elif hasattr(Event, "date") and not isinstance(Event.date, property):
-        kwargs["date"] = dt
+        etkinlik_id = cursor.lastrowid
+        baglanti.commit()
 
-    if hasattr(Event, "is_published"):
-        kwargs["is_published"] = True
+    finally:
+        baglanti.close()
 
-    if hasattr(Event, "seating_type"):
-        kwargs["seating_type"] = seating_type
+    return Event.id_ile_bul(etkinlik_id)
 
-    ev = Event(**kwargs)
-    ev.seating_type = seating_type
-    if not hasattr(Event, "price"):
-        ev.price = price
 
-    db.session.add(ev)
-    db.session.commit()
-    return ev
+def _onayli_kayitlari_al(event_id):
+    baglanti = baglan()
+
+    try:
+        kayitlar = baglanti.execute(
+            """
+            SELECT * FROM registrations
+            WHERE event_id = ? AND status = 'confirmed'
+            ORDER BY id
+            """,
+            (event_id,),
+        ).fetchall()
+
+        return [Registration.from_row(kayit) for kayit in kayitlar]
+
+    finally:
+        baglanti.close()
 
 
 @pytest.fixture
 def sample_user(app):
-    user = User(
-        full_name="Test Kullanıcı",
-        email="test.koltuk@example.com",
+    return User.olustur(
+        "Test Kullanıcı",
+        "05551234567",
+        "test.koltuk@example.com",
+        "Parola123!",
     )
-    if hasattr(user, "set_password"):
-        user.set_password("Parola123!")
-    elif hasattr(user, "password_hash"):
-        user.password_hash = "hashed_test_password"
-    if hasattr(user, "is_active"):
-        user.is_active = True
-
-    db.session.add(user)
-    db.session.commit()
-    return user
 
 
 @pytest.fixture
@@ -125,11 +151,7 @@ def standing_event(app):
 
 
 def _login_client(app, client, user):
-    login_manager = getattr(app, "login_manager", None)
-    if login_manager is not None:
-        login_manager.login_view = "auth.index"
-
-    client.post(
+    response = client.post(
         "/auth/giris",
         data={
             "email": user.email,
@@ -138,26 +160,32 @@ def _login_client(app, client, user):
         follow_redirects=True,
     )
 
+    assert response.status_code == 200
+
     with client.session_transaction() as sess:
-        if "_user_id" not in sess:
-            sess["_user_id"] = str(user.id)
-            sess["_fresh"] = True
+        assert sess.get("_user_id") == str(user.id)
 
 
 def test_oturmali_plan_ve_fiyat_farki(seated_event):
-    plan = oturma_plani_olusturma(seated_event, layout_type="seated")
+    plan = oturma_plani_olusturma(
+        seated_event,
+        layout_type="seated",
+    )
 
     assert len(plan) == 100
     assert ana_fiyat_al(seated_event) == 150.0
     assert etkinlik_duzen_tipi_al(seated_event) == "seated"
 
     zones = [item["zone"] for item in plan]
+
     assert "VIP / En Ön" in zones
     assert "B1-B-A-A1 / Ön Sıra" in zones
     assert "F-E-D-C / Arka Sıra" in zones
 
     vip_seat = next(item for item in plan if item["zone"] == "VIP / En Ön")
+
     std_seat = next(item for item in plan if item["zone"] == "B1-B-A-A1 / Ön Sıra")
+
     back_seat = next(item for item in plan if item["zone"] == "F-E-D-C / Arka Sıra")
 
     assert vip_seat["price_diff"] == 250.0
@@ -171,17 +199,25 @@ def test_oturmali_plan_ve_fiyat_farki(seated_event):
 
 
 def test_ayakta_bolge_plani_uretir(standing_event):
-    plan = oturma_plani_olusturma(standing_event, layout_type="standing")
+    plan = oturma_plani_olusturma(
+        standing_event,
+        layout_type="standing",
+    )
 
     assert len(plan) > 0
+
     assert etkinlik_duzen_tipi_al(standing_event) == "standing"
+
     assert sum(item["capacity"] for item in plan) == standing_event.capacity
 
     vip_bolgesi = next(item for item in plan if item["code"] == "VIP-BLOK")
+
     assert vip_bolgesi["kind"] == "zone"
     assert vip_bolgesi["price_diff"] == 260.0
     assert vip_bolgesi["total_price"] == 460.0
+
     assert vip_bolgesi["remaining"] == vip_bolgesi["capacity"]
+
     assert vip_bolgesi["occupied"] is False
 
 
@@ -191,8 +227,11 @@ def test_checkout_sayfasi_acilir_ve_post_calisir(
     _login_client(app, client, sample_user)
 
     get_resp = client.get(f"/events/{seated_event.id}/checkout")
+
     assert get_resp.status_code == 200
+
     html = get_resp.get_data(as_text=True)
+
     assert "SAHNE" in html
     assert "VIP / En Ön" in html
     assert "B1-B-A-A1 / Ön Sıra" in html
@@ -208,10 +247,13 @@ def test_checkout_sayfasi_acilir_ve_post_calisir(
         },
         follow_redirects=False,
     )
+
     assert post_resp.status_code in (302, 303)
+
     assert f"/payment/checkout/{seated_event.id}" in post_resp.headers["Location"]
 
     pay_get = client.get(post_resp.headers["Location"])
+
     assert pay_get.status_code == 200
 
     pay_resp = client.post(
@@ -226,13 +268,13 @@ def test_checkout_sayfasi_acilir_ve_post_calisir(
         },
         follow_redirects=False,
     )
+
     assert pay_resp.status_code in (302, 303)
 
-    onaylilar = Registration.query.filter_by(
-        event_id=seated_event.id,
-        status="confirmed",
-    ).all()
+    onaylilar = _onayli_kayitlari_al(seated_event.id)
+
     assert len(onaylilar) == 2
+
     assert {r.seat_code for r in onaylilar} == {"VIP-01", "STD-01"}
 
 
@@ -247,10 +289,16 @@ def test_secilen_koltuk_gercekten_dolu_gorunur(seated_event, sample_user):
 
     assert basarili is True
     assert len(kodlar) == 1
+
     assert "VIP-01" in dolu_yer_kodlarini_al(seated_event.id)
 
-    guncel_plan = oturma_plani_olusturma(seated_event, layout_type="seated")
+    guncel_plan = oturma_plani_olusturma(
+        seated_event,
+        layout_type="seated",
+    )
+
     vip_01 = next(item for item in guncel_plan if item["code"] == "VIP-01")
+
     assert vip_01["occupied"] is True
     assert vip_01["remaining"] == 0
 
@@ -260,41 +308,63 @@ def test_secilen_koltuk_gercekten_dolu_gorunur(seated_event, sample_user):
         katilimci_isimleri=["İkinci Kişi"],
         secilen_yerler=["VIP-01"],
     )
+
     assert cakisan_sonuc is False
     assert "VIP-01" in mesaj
 
 
 def test_kayit_iptali_koltugu_bosa_cikarir(seated_event, sample_user):
-    coklu_etkinlik_rezervasyonu(
+    basarili, _, _ = coklu_etkinlik_rezervasyonu(
         user_id=sample_user.id,
         event_id=seated_event.id,
         katilimci_isimleri=["Fatma Oğuzgüneyli"],
         secilen_yerler=["STD-01"],
     )
 
-    kayit = Registration.query.filter_by(
-        event_id=seated_event.id,
-        seat_code="STD-01",
-        status="confirmed",
-    ).first()
+    assert basarili is True
+
+    onaylilar = _onayli_kayitlari_al(seated_event.id)
+
+    kayit = next(
+        (r for r in onaylilar if r.seat_code == "STD-01"),
+        None,
+    )
+
     assert kayit is not None
 
-    iptal_ok, _ = kayit_iptali(kayit.id, sample_user.id)
+    iptal_ok, _ = kayit_iptali(
+        kayit.id,
+        sample_user.id,
+    )
+
     assert iptal_ok is True
+
     assert "STD-01" not in dolu_yer_kodlarini_al(seated_event.id)
+
+    guncel_kayit = Registration.id_ile_bul(kayit.id)
+
+    assert guncel_kayit.status == "cancelled"
 
 
 def test_coklu_katilimci_ve_limit_kontrolu(seated_event, sample_user):
     fazla_isimler = [f"Kişi {i + 1}" for i in range(MAKSIMUM_BILET_LIMITI + 1)]
+
     basarili, _, _ = coklu_etkinlik_rezervasyonu(
         user_id=sample_user.id,
         event_id=seated_event.id,
         katilimci_isimleri=fazla_isimler,
     )
+
     assert basarili is False
 
     uygun_isimler = [f"Katılımcı {i + 1}" for i in range(3)]
-    uygun_koltuklar = ["VIP-01", "VIP-02", "ARK-01"]
+
+    uygun_koltuklar = [
+        "VIP-01",
+        "VIP-02",
+        "ARK-01",
+    ]
+
     ok, _, kodlar = coklu_etkinlik_rezervasyonu(
         user_id=sample_user.id,
         event_id=seated_event.id,
@@ -302,13 +372,14 @@ def test_coklu_katilimci_ve_limit_kontrolu(seated_event, sample_user):
         secilen_yerler=uygun_koltuklar,
         tahmini_toplam_tutar=950.0,
     )
+
     assert ok is True
     assert len(kodlar) == 3
 
-    kayitli_koltuklar = {
-        r.seat_code
-        for r in Registration.query.filter_by(
-            event_id=seated_event.id, status="confirmed"
-        ).all()
+    kayitli_koltuklar = {r.seat_code for r in _onayli_kayitlari_al(seated_event.id)}
+
+    assert kayitli_koltuklar == {
+        "VIP-01",
+        "VIP-02",
+        "ARK-01",
     }
-    assert kayitli_koltuklar == {"VIP-01", "VIP-02", "ARK-01"}

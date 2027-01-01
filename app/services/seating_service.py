@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from app.models.registration import Registration
+from veritabani import baglan
 
 
 def ana_fiyat_al(event) -> float:
@@ -24,23 +24,32 @@ def etkinlik_duzen_tipi_al(event, layout_type: str | None = None) -> str:
 
 
 def dolu_yer_kodlarini_al(event_id: int) -> list[str]:
-    """Onaylı kayıtlardaki seçilmiş koltuk veya bölge kodlarını döndürür."""
     if not event_id:
         return []
 
-    kayitlar = Registration.query.filter_by(
-        event_id=event_id,
-        status="confirmed",
-    ).all()
+    baglanti = baglan()
+    try:
+        kayitlar = baglanti.execute(
+            """
+            SELECT seat_code FROM registrations
+            WHERE event_id = ? AND status = 'confirmed'
+            """,
+            (event_id,),
+        ).fetchall()
+    finally:
+        baglanti.close()
 
-    kodlar: list[str] = []
+    kodlar = []
+
     for kayit in kayitlar:
-        ham_kod = getattr(kayit, "seat_code", None)
+        ham_kod = kayit["seat_code"]
+
         if ham_kod:
-            for parca in str(ham_kod).split(","):
+            for parca in ham_kod.split(","):
                 temiz = parca.strip().upper()
                 if temiz:
                     kodlar.append(temiz)
+
     return kodlar
 
 

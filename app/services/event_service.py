@@ -1,9 +1,6 @@
-from sqlalchemy import or_
-
-from app.extensions import db
-from app.models.category import Category
 from app.models.event import Event
 from kategori import tum_kategoriler
+from veritabani import baglan
 
 __all__ = [
     "etkinlik_filtreleme",
@@ -14,53 +11,110 @@ __all__ = [
 
 
 def yakin_etkinlikler(limit=6):
-    featured = (
-        Event.query.filter_by(is_published=True, is_featured=True)
-        .order_by(Event.event_date.asc())
-        .limit(limit)
-        .all()
-    )
-    if featured:
-        return featured
+    baglanti = baglan()
 
-    return (
-        Event.query.filter_by(is_published=True)
-        .order_by(Event.event_date.asc())
-        .limit(limit)
-        .all()
-    )
+    try:
+        rows = baglanti.execute(
+            """
+            SELECT * FROM events
+            WHERE is_published = 1 AND is_featured = 1
+            ORDER BY event_date ASC
+            LIMIT ?
+            """,
+            (limit,),
+        ).fetchall()
+
+        if not rows:
+            rows = baglanti.execute(
+                """
+                SELECT * FROM events
+                WHERE is_published = 1
+                ORDER BY event_date ASC
+                LIMIT ?
+                """,
+                (limit,),
+            ).fetchall()
+
+        return [Event.from_row(row) for row in rows]
+
+    finally:
+        baglanti.close()
 
 
 def etkinlik_filtreleme(
-    search_query=None, category_id=None, sort_by="date_asc", limit=None
+    search_query=None,
+    category_id=None,
+    sort_by="date_asc",
+    limit=None,
 ):
-    query = Event.query.outerjoin(Category).filter(Event.is_published.is_(True))
+    sorgu = """
+        SELECT events.*
+        FROM events
+        LEFT JOIN categories
+            ON events.category_id = categories.id
+        WHERE events.is_published = 1
+    """
+
+    parametreler = []
 
     if search_query:
-        pattern = f"%{search_query.strip()}%"
-        query = query.filter(
-            or_(
-                Event.title.ilike(pattern),
-                Event.location.ilike(pattern),
-                Event.description.ilike(pattern),
-                Category.name.ilike(pattern),
+        aranan = f"%{search_query.strip()}%"
+
+        sorgu += """
+            AND (
+                events.title LIKE ?
+                OR events.location LIKE ?
+                OR events.description LIKE ?
+                OR categories.name LIKE ?
             )
-        )
+        """
+
+        parametreler.extend([aranan] * 4)
+
     if category_id:
-        query = query.filter(Event.category_id == category_id)
+        sorgu += " AND events.category_id = ?"
+        parametreler.append(category_id)
 
     if sort_by == "price_asc":
-        query = query.order_by(Event.price.asc())
+        sorgu += " ORDER BY events.price ASC"
+
     elif sort_by == "price_desc":
-        query = query.order_by(Event.price.desc())
+        sorgu += " ORDER BY events.price DESC"
+
     else:
-        query = query.order_by(Event.event_date.asc())
+        sorgu += " ORDER BY events.event_date ASC"
 
-    if limit:
-        query = query.limit(limit)
+    if limit is not None:
+        sorgu += " LIMIT ?"
+        parametreler.append(limit)
 
-    return query.all()
+    baglanti = baglan()
+
+    try:
+        rows = baglanti.execute(
+            sorgu,
+            parametreler,
+        ).fetchall()
+
+        return [Event.from_row(row) for row in rows]
+
+    finally:
+        baglanti.close()
 
 
 def yayinda_olan_etkinlikler(event_id):
-    return db.session.query(Event).filter_by(id=event_id, is_published=True).first()
+    baglanti = baglan()
+
+    try:
+        row = baglanti.execute(
+            """
+            SELECT * FROM events
+            WHERE id = ? AND is_published = 1
+            """,
+            (event_id,),
+        ).fetchone()
+
+        return Event.from_row(row)
+
+    finally:
+        baglanti.close()

@@ -1,26 +1,50 @@
-from datetime import UTC, datetime
-
-from app.extensions import db
+from veritabani import baglan
 
 
-class Category(db.Model):
-    __tablename__ = "categories"
+class Category:
+    def __init__(self, id, name, description, icon, created_at):
+        self.id = id
+        self.name = name
+        self.description = description
+        self.icon = icon
+        self.created_at = created_at
 
-    id = db.Column(db.Integer, primary_key=True)
-    name = db.Column(db.String(80), unique=True, nullable=False)
-    description = db.Column(db.String(255), nullable=True)
-    icon = db.Column(db.String(50), nullable=True, default="calendar")
-    created_at = db.Column(db.DateTime, default=lambda: datetime.now(UTC))
+    @classmethod
+    def id_ile_bul(cls, category_id):
+        baglanti = baglan()
 
-    events = db.relationship(
-        "Event",
-        back_populates="category",
-        lazy="dynamic",
-    )
+        try:
+            satir = baglanti.execute(
+                "SELECT * FROM categories WHERE id = ?",
+                (category_id,),
+            ).fetchone()
+        finally:
+            baglanti.close()
+
+        if satir is None:
+            return None
+
+        return cls(
+            id=satir["id"],
+            name=satir["name"],
+            description=satir["description"],
+            icon=satir["icon"],
+            created_at=satir["created_at"],
+        )
 
     @property
-    def has_events(self) -> bool:
-        return self.events.count() > 0
+    def has_events(self):
+        baglanti = baglan()
 
-    def __repr__(self) -> str:
+        try:
+            sonuc = baglanti.execute(
+                "SELECT COUNT(*) FROM events WHERE category_id = ?",
+                (self.id,),
+            ).fetchone()
+
+            return sonuc[0] > 0
+        finally:
+            baglanti.close()
+
+    def __repr__(self):
         return f"<Category {self.name}>"
