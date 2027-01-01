@@ -13,7 +13,7 @@ def test_kayit_basarili_ve_ayni_kayit_engellenir(client, app):
             "full_name": "Yeni Üye",
             "phone": "05551234567",
             "email": "yeni@example.com",
-            "sifre": "Secret123!",
+            "sifre": "Abc12!",
             "sozlesme_onay": "1",
         },
         follow_redirects=True,
@@ -28,6 +28,7 @@ def test_kayit_basarili_ve_ayni_kayit_engellenir(client, app):
         assert kullanici is not None
         assert kullanici.full_name == "Yeni Üye"
         assert kullanici.phone == "05551234567"
+        assert kullanici.check_password("Abc12!")
 
     client.get("/auth/cikis", follow_redirects=True)
 
@@ -37,7 +38,7 @@ def test_kayit_basarili_ve_ayni_kayit_engellenir(client, app):
             "full_name": "Yeni Üye",
             "phone": "05551234567",
             "email": "yeni@example.com",
-            "sifre": "Secret123!",
+            "sifre": "Abc12!",
             "sozlesme_onay": "1",
         },
         follow_redirects=True,
@@ -82,7 +83,7 @@ def test_kayit_dogrulama_hatalari(client):
         "/auth/kayit",
         data={
             "full_name": "Test Kullanıcı",
-            "phone": "123",
+            "phone": "0555123456789",
             "email": "ok@example.com",
             "sifre": "Secret123!",
             "sozlesme_onay": "1",
@@ -91,6 +92,8 @@ def test_kayit_dogrulama_hatalari(client):
     )
 
     assert "Telefon numarası 05 ile başlamalı" in (res_phone.get_data(as_text=True))
+
+    assert User.email_ile_bul("ok@example.com") is None
 
     res_email = client.post(
         "/auth/kayit",
@@ -112,13 +115,15 @@ def test_kayit_dogrulama_hatalari(client):
             "full_name": "Test Kullanıcı",
             "phone": "05551234567",
             "email": "ok@example.com",
-            "sifre": "123",
+            "sifre": "Tes1!",
             "sozlesme_onay": "1",
         },
         follow_redirects=True,
     )
 
-    assert "en az 8 karakter" in res_pass.get_data(as_text=True)
+    assert "en az 6 karakter" in res_pass.get_data(as_text=True)
+    assert res_pass.request.args.get("sifre_hatasi") == "1"
+    assert User.email_ile_bul("ok@example.com") is None
 
     res_ozel = client.post(
         "/auth/kayit",
@@ -133,6 +138,7 @@ def test_kayit_dogrulama_hatalari(client):
     )
 
     assert "özel karakter" in res_ozel.get_data(as_text=True)
+    assert res_ozel.request.args.get("sifre_hatasi") == "1"
     assert User.email_ile_bul("ok@example.com") is None
 
 

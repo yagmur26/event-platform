@@ -132,6 +132,7 @@ def test_sifre_degistirme_rakamsiz_engellenir(client, sample_user):
 
     assert resp.status_code == 200
     assert b"bir rakam" in resp.data
+    assert resp.request.args.get("sifre_hatasi") == "1"
 
     guncel = User.id_ile_bul(sample_user.id)
     assert guncel.check_password("Test1234!")
@@ -153,6 +154,7 @@ def test_sifre_degistirme_ozel_karaktersiz_engellenir(client, sample_user):
 
     assert resp.status_code == 200
     assert "özel karakter".encode() in resp.data
+    assert resp.request.args.get("sifre_hatasi") == "1"
 
     guncel = User.id_ile_bul(sample_user.id)
     assert guncel.check_password("Test1234!")
@@ -166,8 +168,8 @@ def test_sifre_degistirme_basarili(client, sample_user):
         data={
             "form_turu": "sifre",
             "mevcut_sifre": "Test1234!",
-            "yeni_sifre": "YeniSifre123!",
-            "yeni_sifre_tekrar": "YeniSifre123!",
+            "yeni_sifre": "Yeni1!",
+            "yeni_sifre_tekrar": "Yeni1!",
         },
         follow_redirects=True,
     )
@@ -178,5 +180,5 @@ def test_sifre_degistirme_basarili(client, sample_user):
     guncel = User.id_ile_bul(sample_user.id)
 
     assert guncel is not None
-    assert guncel.check_password("YeniSifre123!")
+    assert guncel.check_password("Yeni1!")
     assert not guncel.check_password("Test1234!")

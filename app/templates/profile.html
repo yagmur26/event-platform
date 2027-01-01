@@ -15,6 +15,7 @@
     <div class="profile-grid">
         <div class="profile-card">
             <h2>Kişisel Bilgiler</h2>
+
             <form method="POST" action="{{ url_for('user.profil') }}" class="profile-form">
                 <input type="hidden" name="form_turu" value="profil">
 
@@ -60,6 +61,7 @@
 
         <div class="profile-card">
             <h2>Şifre Değiştir</h2>
+
             <form method="POST" action="{{ url_for('user.profil') }}" class="profile-form">
                 <input type="hidden" name="form_turu" value="sifre">
 
@@ -102,8 +104,12 @@
                             name="yeni_sifre"
                             type="password"
                             autocomplete="new-password"
-                            minlength="8"
+                            minlength="6"
                             required
+                            pattern="(?=.*\p{Uppercase})(?=.*\p{Lowercase})(?=.*\p{Nd})(?=.*[^\p{L}\p{N}\s]).{6,}"
+                            title="En az 6 karakter, büyük harf, küçük harf, rakam ve özel karakter kullanınız."
+                            aria-describedby="yeni-sifre-help"
+                            oninput="document.getElementById('yeni-sifre-help').style.color = !this.value ? '#64748b' : (this.validity.valid ? '#15803d' : '#b91c1c')"
                         >
                         <button
                             type="button"
@@ -124,8 +130,12 @@
                             </svg>
                         </button>
                     </div>
-                    <small style="color: #64748b;">
-                        Şifreniz en az 8 karakter, bir büyük harf,
+
+                    <small
+                        id="yeni-sifre-help"
+                        style="color: {{ '#b91c1c' if request.args.get('sifre_hatasi') == '1' else '#64748b' }};"
+                    >
+                        Şifreniz en az 6 karakter, bir büyük harf,
                         bir küçük harf, bir rakam ve bir özel karakter
                         içermelidir.
                     </small>
@@ -139,7 +149,7 @@
                             name="yeni_sifre_tekrar"
                             type="password"
                             autocomplete="new-password"
-                            minlength="8"
+                            minlength="6"
                             required
                         >
                         <button

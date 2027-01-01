@@ -62,18 +62,28 @@
               minlength="3"
             >
           </div>
+
           <div class="form-group">
             <label for="reg-phone">Telefon Numarası</label>
             <input
               id="reg-phone"
               type="tel"
               name="phone"
-              placeholder="05XX XXX XX XX"
+              placeholder="05XXXXXXXXX"
               autocomplete="tel"
+              inputmode="numeric"
               required
-              pattern="[0-9+\-\s()]{10,20}"
+              minlength="11"
+              maxlength="11"
+              pattern="05[0-9]{9}"
+              title="Telefon numarası 05 ile başlamalı ve 11 haneli olmalıdır."
+              oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 11)"
             >
+            <small style="color: #64748b;">
+              Telefon numarası 05 ile başlamalı ve 11 haneli olmalıdır.
+            </small>
           </div>
+
           <div class="form-group">
             <label for="reg-email">E-posta</label>
             <input
@@ -85,6 +95,7 @@
               required
             >
           </div>
+
           <div class="form-group">
             <label for="reg-password">Parola</label>
             <div style="position: relative; display: flex; align-items: center;">
@@ -96,6 +107,10 @@
                 autocomplete="new-password"
                 required
                 minlength="6"
+                pattern="(?=.*\p{Uppercase})(?=.*\p{Lowercase})(?=.*\p{Nd})(?=.*[^\p{L}\p{N}\s]).{6,}"
+                title="En az 6 karakter, büyük harf, küçük harf, rakam ve özel karakter kullanınız."
+                aria-describedby="reg-password-help"
+                oninput="document.getElementById('reg-password-help').style.color = !this.value ? '#64748b' : (this.validity.valid ? '#15803d' : '#b91c1c')"
                 style="width: 100%; padding-right: 40px;"
               >
               <button
@@ -114,6 +129,14 @@
                 </svg>
               </button>
             </div>
+
+            <small
+              id="reg-password-help"
+              style="display: block; margin-top: 6px; color: {{ '#b91c1c' if request.args.get('sifre_hatasi') == '1' else '#64748b' }};"
+            >
+              Parola en az 6 karakter, bir büyük harf, bir küçük harf,
+              bir rakam ve bir özel karakter içermelidir.
+            </small>
           </div>
 
           <div class="form-group legal-consent-group">
@@ -152,6 +175,7 @@
               required
             >
           </div>
+
           <div class="form-group">
             <label for="login-password">Parola</label>
             <div style="position: relative; display: flex; align-items: center;">
@@ -181,6 +205,7 @@
               </button>
             </div>
           </div>
+
           <button type="submit" class="btn btn-primary btn-block">Giriş Yap</button>
         </form>
 

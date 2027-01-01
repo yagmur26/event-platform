@@ -174,7 +174,6 @@ def profil():
         ad_soyad = " ".join(parca for parca in (ad, soyad) if parca)
 
         telefon = (request.form.get("telefon") or "").strip()
-
         email = (request.form.get("email") or "").strip().lower()
 
         if telefon and not gecerli_telefon(telefon):
@@ -258,12 +257,7 @@ def _sifre_degistir():
         return redirect(url_for("user.profil"))
 
     if not gecerli_sifre(yeni_sifre):
-        flash(
-            "Yeni şifre en az 8 karakter, bir büyük harf, "
-            "bir küçük harf, bir rakam ve bir özel karakter içermelidir.",
-            "danger",
-        )
-        return redirect(url_for("user.profil"))
+        return redirect(url_for("user.profil", sifre_hatasi=1))
 
     if yeni_sifre != yeni_sifre_tekrar:
         flash(

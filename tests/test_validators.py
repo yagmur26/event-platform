@@ -37,7 +37,7 @@ def test_gecersiz_email(email):
 @pytest.mark.parametrize(
     "sifre",
     [
-        "Test123!",
+        "Test1!",
         "Parola123!",
         "Yagmur2027*",
         "Fatma1234?",
@@ -64,7 +64,7 @@ def test_gecerli_sifre(sifre):
         "test1234!",
         "TEST1234!",
         "TestTest!",
-        "Test1!",
+        "Tes1!",
     ],
 )
 def test_gecersiz_sifre(sifre):
